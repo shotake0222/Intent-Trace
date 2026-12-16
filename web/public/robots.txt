@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /lp/
+Disallow: /api/
+Disallow: /ws/
+Disallow: /login
+Disallow: /signup
+Disallow: /admin
+Disallow: /ops
+
+Sitemap: https://intent-trace.harahetta222.workers.dev/sitemap.xml
