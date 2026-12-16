@@ -15,7 +15,7 @@ export interface NewAction {
   assigneeId?: string | null;
   dueAt?: number | null;
   beforePhotos: string[];
-  createdBy: string;
+  createdBy: string | null;
 }
 
 export const defaultDue = (p: "normal" | "high") => now() + (p === "high" ? 3 : 14) * DAY;

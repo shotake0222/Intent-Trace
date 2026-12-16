@@ -19,11 +19,11 @@ interface ContractRes {
   support: { email: string; company: string };
 }
 
-type Tab = "contract" | "invoices" | "notify" | "support" | "security";
+type Tab = "contract" | "invoices" | "notify" | "partner" | "support" | "security";
 
 export default function AccountAdmin() {
   const [sp] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (["contract", "invoices", "notify", "support", "security"].includes(sp.get("tab") ?? "") ? (sp.get("tab") as Tab) : "contract"));
+  const [tab, setTab] = useState<Tab>(() => (["contract", "invoices", "notify", "partner", "support", "security"].includes(sp.get("tab") ?? "") ? (sp.get("tab") as Tab) : "contract"));
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">契約・サポート</h1>
@@ -33,6 +33,7 @@ export default function AccountAdmin() {
             ["contract", "契約・プラン"],
             ["invoices", "請求書"],
             ["notify", "通知（メール・LINE）"],
+            ["partner", "外部連携"],
             ["support", "お問い合わせ"],
             ["security", "パスワード"]
           ] as [Tab, string][]
@@ -45,6 +46,7 @@ export default function AccountAdmin() {
       {tab === "contract" && <ContractTab onConsult={() => setTab("support")} />}
       {tab === "invoices" && <InvoicesTab />}
       {tab === "notify" && <NotifyTab />}
+      {tab === "partner" && <PartnerTab />}
       {tab === "support" && <SupportTab />}
       {tab === "security" && <SecurityTab />}
     </div>
@@ -383,6 +385,77 @@ function NewTicket({ initial, onClose, onDone }: { initial?: { subject: string; 
         </Button>
       </div>
     </Modal>
+  );
+}
+
+/** 音声日報アプリ「マインドドロップ」との連携 */
+function PartnerTab() {
+  const { me } = useAuth();
+  const { data, reload } = useApi<{ link: { app_url: string; created_at: number; last_used_at: number | null } | null }>(me?.role === "admin" ? "/account/partner" : null);
+  const [url, setUrl] = useState("");
+  const [key, setKey] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (data?.link) setUrl(data.link.app_url);
+  }, [data]);
+  if (me?.role !== "admin") return <Alert tone="amber">外部連携は管理者のみ設定できます</Alert>;
+  return (
+    <Card title="マインドドロップ（音声日報）" className="max-w-2xl">
+      <div className="space-y-4 text-sm">
+        <ul className="list-disc space-y-1 pl-5 text-slate-600">
+          <li>打刻・点検・巡回の記録が、その人の日報に自動で入ります</li>
+          <li>音声日報で話したヒヤリハットや設備の異常が、こちらのインシデントに登録されます</li>
+          <li>タグをタッチした画面に「音声で記録する」が表示されます</li>
+        </ul>
+        <p className="text-slate-600">作業員は「社員番号」で照合します。両方のサービスで同じ番号にしてください。</p>
+        {data?.link && (
+          <Alert tone="green">
+            連携中です（{fmtDate(data.link.created_at)} 発行・{data.link.last_used_at ? `最後の通信 ${fmtAgo(data.link.last_used_at)}` : "まだ通信はありません"}）
+          </Alert>
+        )}
+        <Field label="マインドドロップのURL">
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
+        </Field>
+        {key && (
+          <Alert tone="amber">
+            <div className="font-bold">連携キー（この画面でのみ表示します）</div>
+            <code className="break-all">{key}</code>
+            <div className="mt-1">マインドドロップの「連携」→「Intent-Trace」に貼り付けてください。</div>
+          </Alert>
+        )}
+        {err && <Alert>{err}</Alert>}
+        <div className="flex gap-2">
+          <Button
+            disabled={!url}
+            onClick={async () => {
+              if (data?.link && !window.confirm("新しいキーを発行すると、今のキーは使えなくなります。よろしいですか？")) return;
+              setErr(null);
+              try {
+                setKey((await post<{ key: string }>("/account/partner", { appUrl: url })).key);
+                await reload();
+              } catch (e) {
+                setErr(e instanceof ApiError ? e.message : "通信できませんでした");
+              }
+            }}
+          >
+            {data?.link ? "キーを発行し直す" : "連携キーを発行"}
+          </Button>
+          {data?.link && (
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (!window.confirm("連携を解除します。日報への取り込みと登録が止まります。よろしいですか？")) return;
+                await del("/account/partner");
+                setKey(null);
+                await reload();
+              }}
+            >
+              連携を解除
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 

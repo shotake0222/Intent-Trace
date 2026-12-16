@@ -4,6 +4,7 @@ import type { EquipmentCard, TagResolution, TapResponse, LockState } from "../..
 import { ApiError, del, get, post } from "../../lib/api";
 import { recordTap } from "../../lib/nfc";
 import { useAuth } from "../../lib/auth";
+import { useApi } from "../../lib/hooks";
 import { TagRegisterForm } from "../../components/TagRegisterForm";
 import { Alert, Badge, Button, Card, Spinner, assuranceTone, resultTone } from "../../components/ui";
 import { ASSURANCE_LABEL, RESULT_LABEL, TAG_KIND_LABEL, fmtAgo, fmtDate, fmtDateTime } from "../../lib/format";
@@ -25,6 +26,7 @@ export default function TagLanding() {
   const [info, setInfo] = useState<TagResolution | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
   const { me } = useAuth();
+  const { data: partner } = useApi<{ appUrl: string | null }>("/account/partner-app");
   // 未登録タグをその場で登録するときに使うタッチ情報（URL から除去する前に保持）
   const touchRef = useRef<{ sun?: { picc: string; cmac: string }; serial?: string }>({});
 
@@ -152,6 +154,13 @@ export default function TagLanding() {
           )}
           {info.equipment && (
             <EquipmentPanel eq={info.equipment} tap={tap} onChange={load} onInspect={() => nav(inspectUrl(info.equipment!.id, tap))} />
+          )}
+          {partner?.appUrl && (
+            <a href={`${partner.appUrl}/rec?it=${encodeURIComponent(tagId)}&label=${encodeURIComponent(info.tag.label)}`}>
+              <Button variant="outline" className="w-full">
+                音声で記録する（マインドドロップ）
+              </Button>
+            </a>
           )}
           {info.activePatrol && (
             <Link to="/patrol">
