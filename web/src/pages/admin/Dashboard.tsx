@@ -405,7 +405,7 @@ function OnboardingCard() {
         </button>
       }
     >
-      {welcome && <p className="mb-3 text-sm text-slate-600">ご登録ありがとうございます。下の順に進めると、今日から現場で記録を始められます。会社コードは <b className="font-mono">{data.org_code}</b> です。</p>}
+      {welcome && <p className="mb-3 text-sm text-slate-600">お申し込みありがとうございます。下の順に進めると、今日から現場で記録を始められます。会社コードは <b className="font-mono">{data.org_code}</b> です。</p>}
       <ol className="space-y-2">
         {steps.map((x, i) => (
           <li key={i} className={cx("flex gap-3 rounded-xl p-3", x.done ? "bg-emerald-50" : "bg-slate-50")}>

@@ -78,7 +78,7 @@ export default function OpsTenants() {
                       </Link>
                       <div className="font-mono text-xs text-slate-500">
                         {t.code}
-                        {t.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1 font-sans text-[10px] font-bold text-amber-800">セルフ登録{t.industry ? `・${t.industry}` : ""}</span>}
+                        {t.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1 font-sans text-[10px] font-bold text-amber-800">LP申込{t.industry ? `・${t.industry}` : ""}</span>}
                       </div>
                     </td>
                     <td>
@@ -109,8 +109,8 @@ function CreateTenant({ onClose, onCreated }: { onClose: () => void; onCreated: 
   const [f, setF] = useState({
     name: "",
     code: "",
-    plan: "trial",
-    status: "trial",
+    plan: "standard",
+    status: "active",
     trialDays: "30",
     siteName: "本社",
     contactName: "",

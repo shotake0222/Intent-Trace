@@ -298,7 +298,7 @@ const EVENT_LABEL: Record<string, string> = {
   test: "テスト",
   ops_error: "運営: エラー報告",
   ops_escalation: "運営: 通知未達",
-  ops_signup: "運営: トライアル登録"
+  ops_signup: "運営: 新規お申し込み"
 };
 export const statusBadge = (s: string) => <Badge tone={s === "sent" ? "green" : s === "failed" ? "red" : s === "skipped" ? "slate" : "blue"}>{{ sent: "送信済", failed: "失敗", skipped: "未送信（未設定）", pending: "送信待ち" }[s] ?? s}</Badge>;
 

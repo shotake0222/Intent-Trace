@@ -525,13 +525,13 @@ export function OpsSettings() {
                       const v = e.target.checked ? "on" : "off";
                       await put("/ops/settings", { self_signup: v });
                       setS({ ...s, self_signup: v } as typeof s);
-                    }, e.target.checked ? "セルフ登録を受け付けます" : "セルフ登録を停止しました")
+                    }, e.target.checked ? "お申し込みを受け付けます" : "お申し込みを停止しました")
                   }
                 />
                 <span>
-                  <b>LPからのセルフ登録（30日間無料トライアル）を受け付ける</b>
+                  <b>LPからのお申し込み（有料・申込月から課金）を受け付ける</b>
                   <br />
-                  <span className="text-slate-500">登録があるとオーナーとサポート窓口にメールで通知されます。停止中は申込画面にお問い合わせフォームへの案内が出ます。</span>
+                  <span className="text-slate-500">申し込みがあるとオーナーとサポート窓口にメールで通知されます。停止中は申込画面にお問い合わせフォームへの案内が出ます。</span>
                 </span>
               </label>
             </Card>

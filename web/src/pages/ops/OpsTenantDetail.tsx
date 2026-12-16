@@ -101,7 +101,7 @@ export default function OpsTenantDetail() {
           </h1>
           <div className="text-sm text-slate-500">
             会社コード <span className="font-mono">{d.org.code}</span> ・ {d.contract.plan.name}プラン ・ 登録 {fmtDate(Number(d.org.created_at))}
-            {d.org.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">LPからセルフ登録{d.org.industry ? `・${String(d.org.industry)}` : ""}</span>}
+            {d.org.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">LPから申込{d.org.industry ? `・${String(d.org.industry)}` : ""}</span>}
             {" ・ "}
             {d.org.terms_accepted_at ? (
               <span>利用規約 同意済（{String(d.org.terms_version)}・{fmtDate(Number(d.org.terms_accepted_at))}）</span>

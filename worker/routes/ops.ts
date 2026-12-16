@@ -286,7 +286,7 @@ const tenantSchema = z.object({
   name: z.string().min(1),
   code: z.string().regex(/^[A-Za-z0-9-]{2,20}$/, "会社コードは英数字とハイフン2〜20文字"),
   plan: z.string().min(1),
-  status: z.enum(["trial", "active", "suspended", "cancelled"]).default("trial"),
+  status: z.enum(["trial", "active", "suspended", "cancelled"]).default("active"),
   trialDays: z.number().int().min(1).max(180).default(30),
   contactName: z.string().nullish(),
   contactEmail: z.string().email().nullish().or(z.literal("")),

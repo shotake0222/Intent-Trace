@@ -6,17 +6,28 @@ import { Alert, Button, Field, Input, Select } from "../components/ui";
 
 const INDUSTRIES = ["ビルメンテナンス・清掃", "警備", "物流・倉庫", "製造・工場", "建設", "介護・医療施設", "その他"];
 
-/** LP からのセルフ登録（30日間無料トライアル） */
+interface PlanRow {
+  code: string;
+  name: string;
+  monthly_fee: number;
+  included_tags: number;
+  included_users: number;
+  fee_per_tag: number;
+  fee_per_user: number;
+}
+type Status = { open: boolean; plans: PlanRow[]; termsVersion: string };
+
+/** LP からのお申し込み（有料・申込月から課金） */
 export default function Signup() {
   const { me, refresh } = useAuth();
   const nav = useNavigate();
-  const [status, setStatus] = useState<{ open: boolean; trialDays: number; termsVersion: string } | null>(null);
-  const [f, setF] = useState({ companyName: "", name: "", email: "", password: "", phone: "", industry: "", siteName: "", website: "" });
+  const [status, setStatus] = useState<Status | null>(null);
+  const [f, setF] = useState({ companyName: "", name: "", email: "", password: "", phone: "", industry: "", siteName: "", website: "", plan: "standard" });
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    get<{ open: boolean; trialDays: number; termsVersion: string }>("/signup/status").then(setStatus, () => setStatus({ open: false, trialDays: 30, termsVersion: "" }));
+    get<Status>("/signup/status").then(setStatus, () => setStatus({ open: false, plans: [], termsVersion: "" }));
   }, []);
   if (me) return <Navigate to={me.role === "worker" ? "/" : "/admin"} replace />;
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -46,9 +57,9 @@ export default function Signup() {
             <div className="text-xs text-slate-400">空間・設備・安全の統合マネジメント</div>
           </div>
         </a>
-        <h1 className="text-2xl font-bold">{status?.trialDays ?? 30}日間 無料で試す</h1>
+        <h1 className="text-2xl font-bold">お申し込み</h1>
         <p className="mt-2 text-sm text-slate-300">
-          クレジットカードは不要です。トライアルが終わっても自動で有料にはなりません。登録後すぐに管理画面が開き、紙のQRラベルを印刷してその日から試せます。
+          お申し込みの月から月額料金が発生します。毎月、請求書をメールでお送りします（銀行振込）。初期費用は0円、最低契約期間はなく、いつでも解約できます。お申し込み後すぐに管理画面が開き、紙のQRラベルを印刷してその日から使えます。
         </p>
         {status && !status.open ? (
           <div className="mt-6 space-y-3 rounded-2xl bg-white p-5 text-slate-900">
@@ -59,6 +70,21 @@ export default function Signup() {
           </div>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-4 rounded-2xl bg-white p-5 text-slate-900">
+            <div>
+              <span className="mb-1 block text-sm font-semibold text-slate-700">プラン *</span>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(status?.plans ?? []).map((p) => (
+                  <label key={p.code} className={`cursor-pointer rounded-xl border-2 p-3 text-sm ${f.plan === p.code ? "border-indigo-600 bg-indigo-50" : "border-slate-200"}`}>
+                    <input type="radio" name="plan" value={p.code} checked={f.plan === p.code} onChange={set("plan")} className="mr-2" />
+                    <b>{p.name}</b>
+                    <div className="mt-1 text-lg font-bold">¥{p.monthly_fee.toLocaleString("ja-JP")}<span className="text-xs font-normal text-slate-500"> /月（税抜）</span></div>
+                    <div className="text-xs text-slate-500">
+                      タグ{p.included_tags}枚・ユーザー{p.included_users}名まで含む（超過はタグ¥{p.fee_per_tag}・ユーザー¥{p.fee_per_user}/月）
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
             <Field label="会社名 *">
               <Input value={f.companyName} onChange={set("companyName")} autoComplete="organization" required />
             </Field>
@@ -93,6 +119,7 @@ export default function Signup() {
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
               <span>
+                上記の料金と、
                 <a href="/lp/terms" target="_blank" rel="noreferrer" className="text-indigo-700 underline">
                   利用規約
                 </a>
@@ -105,7 +132,7 @@ export default function Signup() {
             </label>
             {error && <Alert>{error}</Alert>}
             <Button type="submit" size="lg" className="w-full" disabled={busy || !agree || !status}>
-              {busy ? "登録中…" : "無料トライアルを始める"}
+              {busy ? "送信中…" : "料金に同意して申し込む"}
             </Button>
             <p className="text-center text-xs text-slate-500">
               すでにアカウントをお持ちの方は

@@ -113,7 +113,7 @@ export default function Login() {
         <p className="mt-4 text-center text-sm text-slate-400">
           はじめての方は
           <a href="/signup" className="ml-1 font-semibold text-amber-400 underline">
-            30日間無料で試す
+            お申し込み
           </a>
         </p>
         {forgot !== "off" && (

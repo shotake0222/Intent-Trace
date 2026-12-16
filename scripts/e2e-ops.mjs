@@ -27,12 +27,12 @@ check("テナント管理者は運営APIに入れない", (await tenantCookieOnl
 
 console.log("テナント作成");
 const code = "T" + Date.now().toString(36).toUpperCase().slice(-6);
-const created = await ops.post("/api/ops/tenants", { name: "テスト株式会社", code, plan: "trial", status: "trial", trialDays: 14, siteName: "第一倉庫", admin: { name: "山田", email: `${code.toLowerCase()}@example.com` } });
+const created = await ops.post("/api/ops/tenants", { name: "テスト株式会社", code, plan: "standard", status: "active", siteName: "第一倉庫", admin: { name: "山田", email: `${code.toLowerCase()}@example.com` } });
 check("テナント作成（初期パスワード発行）", !!created.initialPassword, created);
 const t = client(base);
 await t.post("/api/auth/login", { email: created.adminEmail, password: created.initialPassword });
 const tme = await t.get("/api/auth/me");
-check("新テナント管理者ログイン", tme.orgStatus === "trial" && tme.planName === "トライアル", tme);
+check("新テナント管理者ログイン", tme.orgStatus === "active" && tme.planName === "スタンダード", tme);
 const list = await ops.get("/api/ops/tenants");
 check("テナント一覧", list.some((x) => x.id === created.id));
 
@@ -80,9 +80,9 @@ check("社員証UIDがユーザーに設定", (await t.get("/api/admin/users"))[
 
 console.log("プラン上限・機能制御");
 r = await t.req("GET", `/api/analytics/heatmap?siteId=${sites[0].id}`);
-check("トライアルはヒートマップ不可", r.status === 403 && r.data.code === "plan_required", r.data);
+check("スタンダードはヒートマップ不可", r.status === 403 && r.data.code === "plan_required", r.data);
 r = await t.req("POST", "/api/admin/devices", { siteId: sites[0].id, kind: "ble_receiver", name: "x" });
-check("トライアルはIoTデバイス不可", r.status === 403, r.data);
+check("スタンダードはIoTデバイス不可", r.status === 403, r.data);
 await ops.must("PATCH", `/api/ops/tenants/${created.id}`, { maxTagsOverride: 1 });
 r = await t.req("POST", "/api/admin/tags/register", { stockId: alloc.ids[2], siteId: sites[0].id, kind: "checkpoint", label: "上限テスト" });
 check("タグ上限の個別設定が効く", r.status === 403 && r.data.code === "limit_reached", r.data);

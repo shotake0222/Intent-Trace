@@ -1,4 +1,4 @@
-// LP からのセルフ登録（30日間の無料トライアル）。運営の手を介さずに管理画面まで入れる
+// LP からのお申し込み（有料・申込月から課金）。運営の手を介さずに管理画面まで入れる
 import { z } from "zod";
 import { createRouter, body, fail, newId, now, audit } from "../lib/app";
 import { issueSession } from "../lib/auth";
@@ -9,8 +9,8 @@ import { opsRecipients } from "../lib/monitor";
 import { TERMS_VERSION } from "../../shared/types";
 
 const r = createRouter();
-const DAY = 86400_000;
-const TRIAL_DAYS = 30;
+// 申し込みで選べるプラン（トライアル・エンタープライズは運営経由のみ）
+const SELF_PLANS = ["standard", "pro"] as const;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function orgCode() {
@@ -20,12 +20,17 @@ function orgCode() {
 
 r.get("/status", async (c) => {
   const s = await c.env.DB.prepare("SELECT value FROM platform_settings WHERE key = 'self_signup'").first<{ value: string }>();
-  return c.json({ open: (s?.value ?? "on") !== "off", trialDays: TRIAL_DAYS, termsVersion: TERMS_VERSION });
+  const { results: plans } = await c.env.DB.prepare(
+    `SELECT code, name, monthly_fee, included_tags, included_users, fee_per_tag, fee_per_user FROM plans WHERE active = 1 AND code IN (${SELF_PLANS.map(() => "?").join(",")}) ORDER BY sort`
+  )
+    .bind(...SELF_PLANS)
+    .all();
+  return c.json({ open: (s?.value ?? "on") !== "off", plans, termsVersion: TERMS_VERSION });
 });
 
 r.post("/", async (c) => {
   const s = await c.env.DB.prepare("SELECT value FROM platform_settings WHERE key = 'self_signup'").first<{ value: string }>();
-  if ((s?.value ?? "on") === "off") fail(403, "現在、お申し込みフォームからの登録を停止しています。お問い合わせフォームからご連絡ください");
+  if ((s?.value ?? "on") === "off") fail(403, "現在、フォームからのお申し込みを停止しています。お問い合わせフォームからご連絡ください");
   const b = await body(
     c,
     z.object({
@@ -36,7 +41,8 @@ r.post("/", async (c) => {
       phone: z.string().trim().max(30).optional(),
       industry: z.string().trim().max(40).optional(),
       siteName: z.string().trim().max(60).optional(),
-      agree: z.literal(true, { message: "利用規約とプライバシーポリシーへの同意が必要です" }),
+      plan: z.enum(SELF_PLANS).default("standard"),
+      agree: z.literal(true, { message: "料金・利用規約・プライバシーポリシーへの同意が必要です" }),
       termsVersion: z.string(),
       website: z.string().max(0).optional() // ボット対策（画面には表示しない欄）
     })
@@ -57,7 +63,6 @@ r.post("/", async (c) => {
   const orgId = newId();
   const adminId = newId();
   const t = now();
-  const trialEndsAt = t + TRIAL_DAYS * DAY;
   const passwordHash = await hashPassword(b.password);
   let code = "";
   for (let i = 0; i < 5 && !code; i++) {
@@ -65,10 +70,10 @@ r.post("/", async (c) => {
     try {
       await c.env.DB.batch([
         c.env.DB.prepare(
-          `INSERT INTO organizations (id, code, name, plan, status, trial_ends_at, contact_name, contact_email, contact_phone, billing_email, signup_source, industry,
+          `INSERT INTO organizations (id, code, name, plan, status, contract_started_at, contact_name, contact_email, contact_phone, billing_email, signup_source, industry,
                                       terms_version, terms_accepted_at, terms_accepted_by, created_at)
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
-        ).bind(orgId, candidate, b.companyName, "trial", "trial", trialEndsAt, b.name, email, b.phone || null, email, "self", b.industry || null, TERMS_VERSION, t, adminId, t),
+        ).bind(orgId, candidate, b.companyName, b.plan, "active", t, b.name, email, b.phone || null, email, "self", b.industry || null, TERMS_VERSION, t, adminId, t),
         c.env.DB.prepare("INSERT INTO sites (id, org_id, name, created_at) VALUES (?,?,?,?)").bind(newId(), orgId, b.siteName || "本社", t),
         c.env.DB.prepare("INSERT INTO users (id, org_id, role, name, email, employee_code, password_hash, created_at) VALUES (?,?,?,?,?,?,?,?)").bind(
           adminId,
@@ -89,26 +94,26 @@ r.post("/", async (c) => {
     }
   }
 
-  await audit(c.env, orgId, adminId, "org.self_signup", "organization", orgId, { industry: b.industry ?? null, termsVersion: TERMS_VERSION });
+  await audit(c.env, orgId, adminId, "org.self_signup", "organization", orgId, { industry: b.industry ?? null, plan: b.plan, termsVersion: TERMS_VERSION });
 
   // 案内メール（失敗しても登録は完了させる）と、運営への通知
-  const mail = await sendWelcomeMail(c.env, c.req.url, { orgId, to: email, name: b.name, orgName: b.companyName, orgCode: code, password: null, trialEndsAt }).catch(() => "failed");
+  const mail = await sendWelcomeMail(c.env, c.req.url, { orgId, to: email, name: b.name, orgName: b.companyName, orgCode: code, password: null, trialEndsAt: null }).catch(() => "failed");
   try {
     const { cfg, recipients } = await opsRecipients(c.env);
     const tpl = emailTemplate(
       cfg,
-      "新しいトライアル登録",
-      [`会社名: ${b.companyName}`, `担当者: ${b.name}（${email}）`, `電話: ${b.phone || "-"}`, `業種: ${b.industry || "-"}`, `会社コード: ${code}`, "", "24時間以内にお礼とデモのご案内を送りましょう。"],
+      "新規お申し込み（有料）",
+      [`会社名: ${b.companyName}`, `プラン: ${b.plan}`, `担当者: ${b.name}（${email}）`, `電話: ${b.phone || "-"}`, `業種: ${b.industry || "-"}`, `会社コード: ${code}`, "", "今月分から請求対象です。24時間以内にお礼と導入のご案内を送りましょう。"],
       cfg.baseUrl ? { label: "テナントを確認する", url: `${cfg.baseUrl}/ops/tenants/${orgId}` } : undefined
     );
-    const msgs: Message[] = recipients.map((r) => ({ orgId: null, channel: "email", to: r.email, toLabel: r.name, eventType: "ops_signup", refId: orgId, subject: `【Intent-Trace 運営】トライアル登録: ${b.companyName}`, body: tpl.text, html: tpl.html }));
+    const msgs: Message[] = recipients.map((r) => ({ orgId: null, channel: "email", to: r.email, toLabel: r.name, eventType: "ops_signup", refId: orgId, subject: `【Intent-Trace 運営】新規お申し込み: ${b.companyName}`, body: tpl.text, html: tpl.html }));
     await notify(c.env, msgs, cfg);
   } catch (e) {
     console.error("signup ops notify failed", e);
   }
 
   await issueSession(c, { id: adminId, orgId, role: "admin", name: b.name }, { tokenVersion: 0 });
-  return c.json({ ok: true, orgCode: code, trialEndsAt, mailStatus: mail });
+  return c.json({ ok: true, orgCode: code, plan: b.plan, mailStatus: mail });
 });
 
 export default r;
