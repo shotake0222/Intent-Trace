@@ -153,7 +153,7 @@ r.post("/setup", async (c) => {
       orgName: z.string().min(1),
       orgCode: z.string().regex(/^[A-Za-z0-9-]{2,20}$/),
       siteName: z.string().min(1).default("本社"),
-      plan: z.enum(["standard", "pro"]).default("standard"),
+      plan: z.enum(["standard", "pro", "enterprise"]).default("standard"),
       adminName: z.string().min(1),
       email: z.string().email(),
       password: z.string().min(8)

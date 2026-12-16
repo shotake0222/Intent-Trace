@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useAuth } from "./lib/auth";
 import { Spinner } from "./components/ui";
 import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 import FieldLayout from "./pages/field/FieldLayout";
 import FieldHome from "./pages/field/Home";
 import TagLanding from "./pages/field/TagLanding";
@@ -49,6 +50,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
       <Route
         element={
           <RequireAuth>

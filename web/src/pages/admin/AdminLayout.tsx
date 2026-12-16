@@ -33,7 +33,7 @@ const NAV = [
   { to: "/admin/analytics", label: "分析・ヒートマップ" },
   { to: "/admin/records", label: "記録・レポート" },
   { to: "/admin/equipment", label: "設備カルテ" },
-  { to: "/admin/tags", label: "NFCタグ" },
+  { to: "/admin/tags", label: "NFCタグ・QR" },
   { to: "/admin/workflows", label: "巡回・作業手順" },
   { to: "/admin/users", label: "作業員・資格" },
   { to: "/admin/devices", label: "IoTデバイス" },

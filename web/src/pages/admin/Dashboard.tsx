@@ -115,6 +115,7 @@ export default function Dashboard() {
         </span>
       </div>
 
+      <OnboardingCard />
       <UndeliveredBanner />
       <RejectedCard />
 
@@ -360,6 +361,64 @@ function RejectedCard() {
           </div>
         ))}
       </div>
+    </Card>
+  );
+}
+
+/** はじめての設定（全部終わるか、閉じるまで表示） */
+function OnboardingCard() {
+  const { data } = useApi<{ workers: number; tags: number; taps: number; routes: number; equipment: number; org_code: string }>("/admin/onboarding");
+  const welcome = new URLSearchParams(location.search).get("welcome") === "1";
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem("it:onboarding-hidden") === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (!data || hidden) return null;
+  const steps = [
+    { done: data.tags > 0, title: "場所の名前を入れてQRラベルを作る", body: "「NFCタグ・QR」→「タグ・QRを追加」で、巡回する場所の名前を1行ずつ入力します。A4のラベル用紙（普通紙でも可）に印刷して貼れば準備完了です。", to: "/admin/tags" },
+    { done: data.taps > 0, title: "自分のスマホで読み取ってみる", body: "貼ったラベルのQRをスマホのカメラで読み取ると、その場の記録が残ります。NFCタグを使う場合はスマホをかざします。", to: "/admin/tags" },
+    { done: data.workers > 0, title: "作業員を登録する", body: `「作業員・資格」で社員番号とPINを登録します。作業員は会社コード「${data.org_code}」・社員番号・PINでログインします。`, to: "/admin/users" },
+    { done: data.routes > 0, title: "巡回ルートを作る", body: "回る順番に場所を並べると、抜けや順番違いが一目でわかります。", to: "/admin/workflows" },
+    { done: data.equipment > 0, title: "点検する設備を登録する（任意）", body: "設備ごとに点検項目を登録すると、QR・タグから点検表が開きます。", to: "/admin/equipment" }
+  ];
+  const left = steps.filter((x) => !x.done).length;
+  if (!left && !welcome) return null;
+  return (
+    <Card
+      title={left ? `はじめての設定（あと ${left} ステップ）` : "設定が完了しました"}
+      action={
+        <button
+          className="text-xs text-slate-500 underline"
+          onClick={() => {
+            try {
+              localStorage.setItem("it:onboarding-hidden", "1");
+            } catch {
+              /* noop */
+            }
+            setHidden(true);
+          }}
+        >
+          閉じる
+        </button>
+      }
+    >
+      {welcome && <p className="mb-3 text-sm text-slate-600">ご登録ありがとうございます。下の順に進めると、今日から現場で記録を始められます。会社コードは <b className="font-mono">{data.org_code}</b> です。</p>}
+      <ol className="space-y-2">
+        {steps.map((x, i) => (
+          <li key={i} className={cx("flex gap-3 rounded-xl p-3", x.done ? "bg-emerald-50" : "bg-slate-50")}>
+            <span className={cx("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold", x.done ? "bg-emerald-600 text-white" : "bg-slate-300 text-slate-700")}>{x.done ? "✓" : i + 1}</span>
+            <div className="min-w-0">
+              <a href={x.to} className={cx("font-semibold", x.done ? "text-emerald-800 line-through" : "text-indigo-700 underline")}>
+                {x.title}
+              </a>
+              {!x.done && <p className="text-sm text-slate-600">{x.body}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
     </Card>
   );
 }

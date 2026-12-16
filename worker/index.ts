@@ -14,6 +14,7 @@ import reports from "./routes/reports";
 import ops from "./routes/ops";
 import account from "./routes/account";
 import line from "./routes/line";
+import signup from "./routes/signup";
 import { runScheduled } from "./cron";
 import { recordError, runMonitor } from "./lib/monitor";
 
@@ -44,6 +45,7 @@ app.route("/api/reports", reports);
 app.route("/api/ops", ops);
 app.route("/api/account", account);
 app.route("/api/line", line);
+app.route("/api/signup", signup);
 app.route("/api", field);
 
 // ダッシュボードのリアルタイム購読

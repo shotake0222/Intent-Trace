@@ -515,6 +515,25 @@ export function OpsSettings() {
                   <span className="text-slate-500">未設定のアカウントはログイン後、設定が完了するまで他の機能を使えません。</span>
                 </span>
               </label>
+              <label className="mt-4 flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-5 w-5"
+                  checked={(s as Record<string, string>).self_signup !== "off"}
+                  onChange={(e) =>
+                    act(async () => {
+                      const v = e.target.checked ? "on" : "off";
+                      await put("/ops/settings", { self_signup: v });
+                      setS({ ...s, self_signup: v } as typeof s);
+                    }, e.target.checked ? "セルフ登録を受け付けます" : "セルフ登録を停止しました")
+                  }
+                />
+                <span>
+                  <b>LPからのセルフ登録（30日間無料トライアル）を受け付ける</b>
+                  <br />
+                  <span className="text-slate-500">登録があるとオーナーとサポート窓口にメールで通知されます。停止中は申込画面にお問い合わせフォームへの案内が出ます。</span>
+                </span>
+              </label>
             </Card>
           )}
           <Card title="自分のパスワード変更">

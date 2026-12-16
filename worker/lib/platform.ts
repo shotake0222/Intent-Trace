@@ -125,6 +125,15 @@ export async function computeInvoice(env: Env, orgId: string) {
   if (extraTags && c.plan.feePerTag) items.push({ label: `追加タグ（基本 ${c.plan.includedTags} 枚超過分）`, qty: extraTags, unit: c.plan.feePerTag, amount: extraTags * c.plan.feePerTag });
   const extraUsers = Math.max(0, u.users - c.plan.includedUsers);
   if (extraUsers && c.plan.feePerUser) items.push({ label: `追加ユーザー（基本 ${c.plan.includedUsers} 名超過分）`, qty: extraUsers, unit: c.plan.feePerUser, amount: extraUsers * c.plan.feePerUser });
+  // モニター割引など、テナント個別の値引き（期限内のみ）
+  const d = await env.DB.prepare("SELECT discount_pct, discount_until, discount_note FROM organizations WHERE id = ?")
+    .bind(orgId)
+    .first<{ discount_pct: number | null; discount_until: number | null; discount_note: string | null }>();
+  const gross = items.reduce((s, i) => s + i.amount, 0);
+  if (d?.discount_pct && d.discount_pct > 0 && (!d.discount_until || d.discount_until >= Date.now()) && gross > 0) {
+    const off = -Math.floor((gross * Math.min(100, d.discount_pct)) / 100);
+    items.push({ label: `${d.discount_note || "割引"}（${d.discount_pct}%）`, qty: 1, unit: off, amount: off });
+  }
   const subtotal = items.reduce((s, i) => s + i.amount, 0);
   const tax = Math.floor(subtotal * taxRate);
   return { plan: c.plan, usage: u, items, subtotal, tax, total: subtotal + tax };

@@ -268,7 +268,7 @@ r.get("/dashboard", async (c) => {
 // ---------- テナント ----------
 r.get("/tenants", async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT o.id, o.code, o.name, o.plan, o.status, o.trial_ends_at, o.contact_name, o.contact_email, o.created_at,
+    `SELECT o.id, o.code, o.name, o.plan, o.status, o.trial_ends_at, o.contact_name, o.contact_email, o.created_at, o.signup_source, o.industry,
             (SELECT COUNT(*) FROM users u WHERE u.org_id = o.id AND u.active = 1) users,
             (SELECT COUNT(*) FROM tags t WHERE t.org_id = o.id AND t.active = 1) tags,
             (SELECT COUNT(*) FROM sites s WHERE s.org_id = o.id) sites,
@@ -406,7 +406,10 @@ r.patch("/tenants/:id", async (c) => {
       address: z.string().nullish(),
       notes: z.string().nullish(),
       maxTagsOverride: z.number().int().min(0).nullish(),
-      maxUsersOverride: z.number().int().min(0).nullish()
+      maxUsersOverride: z.number().int().min(0).nullish(),
+      discountPct: z.number().int().min(0).max(100).nullish(),
+      discountUntil: z.number().int().nullish(),
+      discountNote: z.string().max(40).nullish()
     })
   );
   if (b.plan && !(await c.env.DB.prepare("SELECT code FROM plans WHERE code = ?").bind(b.plan).first())) fail(422, "プランが存在しません");
@@ -422,7 +425,10 @@ r.patch("/tenants/:id", async (c) => {
     address: "address",
     notes: "notes",
     maxTagsOverride: "max_tags_override",
-    maxUsersOverride: "max_users_override"
+    maxUsersOverride: "max_users_override",
+    discountPct: "discount_pct",
+    discountUntil: "discount_until",
+    discountNote: "discount_note"
   };
   const sets: string[] = [];
   const vals: unknown[] = [];
@@ -996,6 +1002,7 @@ r.put("/settings", requireOpsOwner, async (c) => {
         line_bot_basic_id: z.string().max(40),
         app_base_url: z.string().max(200),
         require_ops_2fa: z.enum(["0", "1"]),
+        self_signup: z.enum(["on", "off"]),
         // 秘密情報（空文字で削除、undefined で変更なし）
         email_api_key: z.string().max(500),
         line_channel_secret: z.string().max(200),

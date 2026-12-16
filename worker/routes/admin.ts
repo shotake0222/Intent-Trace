@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "../lib/auth";
 import { hashPassword, randomToken, sha256Hex, sealSecret, openSecret, shortId } from "../lib/crypto";
 import { invalidateTag, invalidateTagsForEquipment } from "../lib/tags";
 import { lockStub, deadmanStub } from "../lib/domain";
-import { assertLimit, assertFeature } from "../lib/platform";
+import { assertLimit, assertFeature, getContract, usage } from "../lib/platform";
 import { verifySun, SunError } from "../lib/sun";
 import { sendUserInviteMail } from "../lib/mailers";
 import { qrSvg, tagQrUrl } from "../lib/qr";
@@ -359,6 +359,52 @@ r.patch("/tags/:id", async (c) => {
 });
 
 /** 登録済みタグのラベル（QRコード付き）印刷 */
+/** QRラベル・持ち込みNFCタグをまとめて作成（1行1か所）。作成後にラベル印刷・NFC書き込みを行う */
+r.post("/tags/bulk", async (c) => {
+  const u = c.get("user");
+  const b = await body(
+    c,
+    z.object({
+      siteId: z.string(),
+      zoneId: optStr,
+      kind: z.enum(["checkpoint", "deadman", "procedure_step"]).default("checkpoint"),
+      labels: z.array(z.string().trim().min(1).max(60)).min(1).max(100)
+    })
+  );
+  await assertSiteInOrg(c.env, b.siteId, u.orgId);
+  await assertOwned(c.env, "zone", b.zoneId, u.orgId);
+  const labels = [...new Set(b.labels)];
+  const [contract, use] = await Promise.all([getContract(c.env, u.orgId), usage(c.env, u.orgId)]);
+  const limit = contract.limits.tags;
+  if (limit !== null && use.tags + labels.length > limit)
+    fail(403, `タグ数がプランの上限（${limit}）を超えます（現在 ${use.tags} 件、追加 ${labels.length} 件）。件数を減らすかプラン変更をご検討ください`, "limit_reached");
+  const t = now();
+  const ids = labels.map(() => shortId(10));
+  await c.env.DB.batch(
+    labels.map((label, i) =>
+      c.env.DB.prepare("INSERT INTO tags (id, org_id, site_id, zone_id, kind, label, security, created_at) VALUES (?,?,?,?,?,?,?,?)").bind(ids[i], u.orgId, b.siteId, b.zoneId, b.kind, label, "static", t)
+    )
+  );
+  await audit(c.env, u.orgId, u.id, "tag.bulk_create", "tag", null, { count: labels.length, kind: b.kind });
+  return c.json({ ids, count: ids.length });
+});
+
+/** はじめての設定（オンボーディング）の進み具合 */
+r.get("/onboarding", async (c) => {
+  const u = c.get("user");
+  const x = await c.env.DB.prepare(
+    `SELECT (SELECT COUNT(*) FROM users WHERE org_id = ?1 AND role = 'worker' AND active = 1) AS workers,
+            (SELECT COUNT(*) FROM tags WHERE org_id = ?1 AND active = 1) AS tags,
+            (SELECT COUNT(*) FROM tap_events WHERE org_id = ?1) AS taps,
+            (SELECT COUNT(*) FROM patrol_routes WHERE org_id = ?1) AS routes,
+            (SELECT COUNT(*) FROM equipment WHERE org_id = ?1) AS equipment,
+            (SELECT code FROM organizations WHERE id = ?1) AS org_code`
+  )
+    .bind(u.orgId)
+    .first<{ workers: number; tags: number; taps: number; routes: number; equipment: number; org_code: string }>();
+  return c.json(x);
+});
+
 r.get("/tags/labels", async (c) => {
   const u = c.get("user");
   const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);

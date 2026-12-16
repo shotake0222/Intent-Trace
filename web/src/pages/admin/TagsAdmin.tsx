@@ -133,6 +133,7 @@ export default function TagsAdmin() {
   const tags = useApi<TagRow[]>("/admin/tags");
   const equipment = useApi<{ id: string; name: string }[]>(`/admin/equipment?siteId=${siteId}`, [siteId]);
   const [creating, setCreating] = useState(false);
+  const [bulk, setBulk] = useState(false);
   const [writing, setWriting] = useState<TagRow | null>(null);
   const stock = useApi<StockRow[]>("/admin/tag-stock");
   const [registering, setRegistering] = useState<string | "pick" | null>(null);
@@ -148,23 +149,39 @@ export default function TagsAdmin() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">NFCタグ（仮想ビーコン）</h1>
-        <div className="flex gap-2">
-          <Button onClick={() => setRegistering("pick")}>＋ 受領タグを登録</Button>
+        <h1 className="text-2xl font-bold">NFCタグ・QR</h1>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setBulk(true)}>＋ タグ・QRを追加</Button>
           <a href={`/api/admin/tags/labels?siteId=${siteId}`} target="_blank" rel="noreferrer">
             <Button variant="outline">ラベル印刷（QR付き）</Button>
           </a>
           <Button variant="outline" onClick={() => setCreating(true)}>
-            持ち込みタグ
+            詳細設定で1件追加
           </Button>
+          {unregistered.length > 0 && (
+            <Button variant="outline" onClick={() => setRegistering("pick")}>
+              運営から届いたタグを登録
+            </Button>
+          )}
         </div>
       </div>
-      <Card
+      <Card title="始め方">
+        <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
+          <li>
+            「タグ・QRを追加」で場所の名前を入力し、<b>QRラベルを印刷</b>して貼ります（A4のラベル用紙。普通紙＋テープでも試せます）。この時点で記録を始められます。
+          </li>
+          <li>
+            不正を防ぎたい場所は、市販の <b>NFCタグ（NTAG213）</b>を用意して同じ場所に貼り、一覧の「書き込み」から登録します。Android は画面のボタンで、iPhone は無料アプリ「NXP TagWriter」で書き込めます。
+          </li>
+          <li>QRでの記録は「証明レベル：低」、NFCタグは「中」以上として区別して記録されます。</li>
+        </ol>
+      </Card>
+      {unregistered.length > 0 && (<Card
         title={`未登録の受領タグ（${unregistered.length}枚）`}
         action={<span className="text-xs text-slate-500">運営から届いたタグです。貼り付けた場所でスマホをタッチするか、登録コードを入力して登録します</span>}
       >
         {!unregistered.length ? (
-          <Empty>未登録のタグはありません。追加が必要な場合は「契約・サポート」からご依頼ください</Empty>
+          <Empty>未登録のタグはありません</Empty>
         ) : (
           <div className="flex flex-wrap gap-2">
             {unregistered.slice(0, 60).map((s) => (
@@ -179,7 +196,7 @@ export default function TagsAdmin() {
         <p className="mt-3 text-xs text-slate-500">
           💡 いちばん簡単なのは、タグを貼った場所で<b>管理者アカウントのスマホをタッチ</b>する方法です。その場で登録画面が開きます。
         </p>
-      </Card>
+      </Card>)}
       <Alert tone="blue">
         タグには <b>URL だけ</b> を書き込みます。タグ自体は識別子しか持たず、巡回・点検・権限などの状態はすべてクラウド側で管理されます。
         暗号付きタグ（NTAG 424 DNA）はタッチごとに一回限りの署名付きURLを生成するため、URLの複製による不正打刻を防げます。
@@ -250,6 +267,14 @@ export default function TagsAdmin() {
             void tags.reload();
             setWriting(t);
           }}
+        />
+      )}
+      {bulk && (
+        <BulkCreate
+          siteId={siteId}
+          zones={zones.filter((z) => z.site_id === siteId)}
+          onClose={() => setBulk(false)}
+          onCreated={() => void tags.reload()}
         />
       )}
       {writing && <WriteTag tag={writing} onClose={() => setWriting(null)} />}
@@ -417,8 +442,99 @@ function WriteTag({ tag, onClose }: { tag: TagRow; onClose: () => void }) {
             {state === "error" && <Alert>{err}</Alert>}
           </>
         ) : (
-          <Alert tone="blue">Android の Chrome でこの画面を開くと、その場でタグに書き込めます。iPhone の場合は「NFC Tools」等のアプリでURLレコードとして書き込んでください。</Alert>
+          <Alert tone="blue">
+            Android の Chrome でこの画面を開くと、その場でタグに書き込めます。iPhone の場合は無料アプリ「NXP TagWriter」（または「NFC Tools」）で、上のURLを「URL（リンク）」として書き込んでください。市販の NTAG213 シールで使えます。金属面には「金属対応」のタグを使ってください。
+          </Alert>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+/** 場所の名前を1行ずつ入力して、QRラベル（兼 NFCタグの登録先）をまとめて作る */
+function BulkCreate({ siteId, zones, onClose, onCreated }: { siteId: string; zones: { id: string; name: string }[]; onClose: () => void; onCreated: () => void }) {
+  const [text, setText] = useState("");
+  const [kind, setKind] = useState("checkpoint");
+  const [zoneId, setZoneId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [created, setCreated] = useState<string[] | null>(null);
+  const labels = text
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  if (created)
+    return (
+      <Modal open onClose={onClose} title="作成しました">
+        <div className="space-y-4">
+          <Alert tone="green">{created.length} か所のタグ・QRを作成しました。</Alert>
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>
+              <a href={`/api/admin/tags/labels?ids=${created.join(",")}`} target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline">
+                QRラベルを印刷する
+              </a>
+              （A4。屋外や水まわりは耐水ラベルか透明テープで保護）
+            </li>
+            <li>それぞれの場所に貼り、スマホのカメラで1つ読み取って動作を確かめます。</li>
+            <li>NFCタグも使う場合は、一覧の各行の「書き込み」から登録します。</li>
+          </ol>
+          <Button className="w-full" onClick={onClose}>
+            閉じる
+          </Button>
+        </div>
+      </Modal>
+    );
+  return (
+    <Modal open onClose={onClose} title="タグ・QRをまとめて追加">
+      <div className="space-y-4">
+        <Field label="場所の名前（1行に1か所、最大100件）">
+          <textarea
+            className="h-44 w-full rounded-xl border border-slate-300 p-3 text-sm"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={"1F エントランス\n1F 男子トイレ\n2F 給湯室\nB1F 機械室 入口"}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="使い方">
+            <Select value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="checkpoint">巡回・通過の記録</option>
+              <option value="deadman">一人作業の生存確認</option>
+              <option value="procedure_step">作業手順の確認ポイント</option>
+            </Select>
+          </Field>
+          <Field label="ゾーン（任意）">
+            <Select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+              <option value="">指定しない</option>
+              {zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <p className="text-xs text-slate-500">設備の点検に使うタグは、「設備カルテ」で設備を登録してから「詳細設定で1件追加」で作成してください。</p>
+        {err && <Alert>{err}</Alert>}
+        <Button
+          className="w-full"
+          disabled={!labels.length || busy}
+          onClick={async () => {
+            setBusy(true);
+            setErr(null);
+            try {
+              const r = await post<{ ids: string[] }>("/admin/tags/bulk", { siteId, kind, zoneId: zoneId || null, labels });
+              setCreated(r.ids);
+              onCreated();
+            } catch (e) {
+              setErr(e instanceof ApiError ? e.message : String(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "作成中…" : `${labels.length} か所を作成`}
+        </Button>
       </div>
     </Modal>
   );

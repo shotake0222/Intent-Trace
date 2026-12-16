@@ -115,6 +115,12 @@ flowchart LR
 - 掲載価格は運営コンソール「料金プラン」と一致させること
 - 利用規約 `web/public/lp/terms.html`。改定時は `shared/types.ts` の `TERMS_VERSION` を更新すると、各テナント管理者に再同意を求める
 
+## セルフ登録とQRからの導入
+
+- LP の「無料で試す」→ `/signup` で30日トライアルを自分で開設（会社コード自動採番、規約同意を記録、運営にメール通知）。運営コンソール「設定」で受付を停止できる
+- 管理画面「NFCタグ・QR」→「タグ・QRを追加」で場所名をまとめて登録し、QRラベルを印刷。市販の NTAG213 には一覧の「書き込み」からURLを書き込む（運営の在庫は不要）
+- モニター価格はテナント詳細の「割引率・期限・名称」で設定し、請求書に値引き行が入る
+
 ## エラー時の挙動
 
 | 場面 | 挙動 |
@@ -153,6 +159,7 @@ node scripts/e2e-ops.mjs http://localhost:5173     # 運営・タグ登録
 node scripts/e2e-notify.mjs http://localhost:5173  # 通知・二段階認証・QR
 node scripts/e2e-tenancy.mjs http://localhost:5173 # テナント分離・規約同意・権限失効（e2e-ops の後）
 node scripts/e2e-errors.mjs http://localhost:5173  # エラー記録・運営通知・拒否された記録
+node scripts/e2e-selfserve.mjs http://localhost:5173 # セルフ登録・QR一括作成・モニター割引
 ```
 
 ## デプロイ（Cloudflare）
@@ -173,7 +180,7 @@ node scripts/e2e-errors.mjs http://localhost:5173  # エラー記録・運営通
 
 ## NTAG 424 DNA の設定（暗号タグ）
 
-NXP TagXplorer 等で NDEF ファイルに URL `https://<host>/t/<tagId>?picc=<32桁>&cmac=<16桁>` を書き込み、SDM を以下で有効化します。
+NXP TapLinx SDK を使った書き込みツール（または書き込み業者）で NDEF ファイルに URL `https://<host>/t/<tagId>?picc=<32桁>&cmac=<16桁>` を書き込み、SDM を以下で有効化します。
 
 - UID ミラー・読取カウンタミラー: 有効（PICCData を暗号化 = SDMMetaRead に鍵を割当）
 - PICCDataOffset: `picc=` の値の先頭、SDMMACOffset / SDMMACInputOffset: `cmac=` の値の先頭（MAC 入力は空）

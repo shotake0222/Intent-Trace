@@ -12,6 +12,8 @@ interface Tenant {
   name: string;
   plan: string;
   status: string;
+  signup_source?: string | null;
+  industry?: string | null;
   trial_ends_at: number | null;
   contact_name: string | null;
   users: number;
@@ -74,7 +76,10 @@ export default function OpsTenants() {
                       <Link to={`/ops/tenants/${t.id}`} className="font-semibold text-indigo-700">
                         {t.name}
                       </Link>
-                      <div className="font-mono text-xs text-slate-500">{t.code}</div>
+                      <div className="font-mono text-xs text-slate-500">
+                        {t.code}
+                        {t.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1 font-sans text-[10px] font-bold text-amber-800">セルフ登録{t.industry ? `・${t.industry}` : ""}</span>}
+                      </div>
                     </td>
                     <td>
                       <Badge tone={statusTone(t.status)}>{ORG_STATUS_LABEL[t.status]}</Badge>

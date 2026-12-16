@@ -44,7 +44,10 @@ export default function OpsTenantDetail() {
       address: String(o.address ?? ""),
       notes: String(o.notes ?? ""),
       maxTagsOverride: o.max_tags_override != null ? String(o.max_tags_override) : "",
-      maxUsersOverride: o.max_users_override != null ? String(o.max_users_override) : ""
+      maxUsersOverride: o.max_users_override != null ? String(o.max_users_override) : "",
+      discountPct: o.discount_pct != null ? String(o.discount_pct) : "",
+      discountUntil: o.discount_until ? new Date(Number(o.discount_until) + 9 * 3600e3).toISOString().slice(0, 10) : "",
+      discountNote: String(o.discount_note ?? "")
     });
   }, [d]);
   if (!d) return <Empty>読み込み中…</Empty>;
@@ -76,7 +79,10 @@ export default function OpsTenantDetail() {
           address: f.address,
           notes: f.notes,
           maxTagsOverride: f.maxTagsOverride === "" ? null : Number(f.maxTagsOverride),
-          maxUsersOverride: f.maxUsersOverride === "" ? null : Number(f.maxUsersOverride)
+          maxUsersOverride: f.maxUsersOverride === "" ? null : Number(f.maxUsersOverride),
+          discountPct: f.discountPct === "" ? null : Number(f.discountPct),
+          discountUntil: f.discountUntil ? new Date(`${f.discountUntil}T23:59:59+09:00`).getTime() : null,
+          discountNote: f.discountNote || null
         }),
       "契約情報を保存しました"
     );
@@ -95,6 +101,7 @@ export default function OpsTenantDetail() {
           </h1>
           <div className="text-sm text-slate-500">
             会社コード <span className="font-mono">{d.org.code}</span> ・ {d.contract.plan.name}プラン ・ 登録 {fmtDate(Number(d.org.created_at))}
+            {d.org.signup_source === "self" && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">LPからセルフ登録{d.org.industry ? `・${String(d.org.industry)}` : ""}</span>}
             {" ・ "}
             {d.org.terms_accepted_at ? (
               <span>利用規約 同意済（{String(d.org.terms_version)}・{fmtDate(Number(d.org.terms_accepted_at))}）</span>
@@ -167,6 +174,16 @@ export default function OpsTenantDetail() {
             <Field label="ユーザー上限（個別契約）" hint="空欄でプラン既定">
               <Input type="number" value={f.maxUsersOverride ?? ""} onChange={set("maxUsersOverride")} />
             </Field>
+            <Field label="割引率（%）" hint="モニター価格など。空欄で割引なし">
+              <Input type="number" min={0} max={100} value={f.discountPct ?? ""} onChange={set("discountPct")} />
+            </Field>
+            <Field label="割引の期限" hint="この日までに作成する請求書に適用。空欄で無期限">
+              <Input type="date" value={f.discountUntil ?? ""} onChange={set("discountUntil")} />
+            </Field>
+            <Field label="割引の名称（請求書に表示）">
+              <Input value={f.discountNote ?? ""} onChange={set("discountNote")} placeholder="モニター割引" />
+            </Field>
+            <div />
             <Field label="担当者名">
               <Input value={f.contactName ?? ""} onChange={set("contactName")} />
             </Field>

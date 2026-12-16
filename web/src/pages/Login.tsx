@@ -110,6 +110,12 @@ export default function Login() {
             <p className="text-xs text-slate-500">PINを忘れた場合は、現場の管理者に再設定を依頼してください。</p>
           )}
         </form>
+        <p className="mt-4 text-center text-sm text-slate-400">
+          はじめての方は
+          <a href="/signup" className="ml-1 font-semibold text-amber-400 underline">
+            30日間無料で試す
+          </a>
+        </p>
         {forgot !== "off" && (
           <div className="mt-4 space-y-3 rounded-2xl bg-white p-5 text-slate-900">
             {forgot === "sent" ? (
