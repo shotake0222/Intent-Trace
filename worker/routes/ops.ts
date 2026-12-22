@@ -510,7 +510,7 @@ r.put("/plans/:code", requireOpsOwner, async (c) => {
       maxTags: z.number().int().min(0).nullable(),
       maxUsers: z.number().int().min(0).nullable(),
       maxSites: z.number().int().min(0).nullable(),
-      features: z.array(z.enum(["reports", "devices", "analytics", "sun"])),
+      features: z.array(z.enum(["reports", "devices", "analytics", "sun", "auto_report"])),
       active: z.boolean().default(true),
       sort: z.number().int().default(0)
     })

@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import type { LiveEvent, Role, Severity } from "../../shared/types";
 import { notifyAlert } from "./notify";
+import { pushToManagers, pushToUser } from "./webpush";
 
 export interface SessionUser {
   id: string;
@@ -82,6 +83,13 @@ export async function raiseAlert(
     .bind(id, a.orgId, a.siteId, a.type, a.severity, a.userId ?? null, a.refId ?? null, a.message, at)
     .run();
   await broadcast(env, { type: "alert", siteId: a.siteId, at, data: { id, type: a.type, severity: a.severity, message: a.message, userId: a.userId ?? null } });
+  // 登録済みのスマホ・PCへ（注意以上）。生存確認は本人の端末にも知らせる
+  if (a.severity !== "info") {
+    const urgent = a.severity === "danger";
+    await pushToManagers(env, a.orgId, { title: urgent ? "【緊急】Intent-Trace" : "【注意】Intent-Trace", body: a.message, url: "/admin", tag: `${a.type}:${a.refId ?? id}`, urgent });
+    if (a.userId && (a.type === "deadman_late" || a.type === "deadman_missed"))
+      await pushToUser(env, a.userId, { title: "生存確認の期限を過ぎています", body: "無事ならタグにタッチするか、画面の「無事です」を押してください", url: "/deadman", tag: "deadman", urgent: true });
+  }
   // メール・LINE 通知（失敗しても本処理は止めない。失敗分は cron で再送）
   try {
     await notifyAlert(env, { orgId: a.orgId, siteId: a.siteId, severity: a.severity, type: a.type, message: a.message, alertId: id });

@@ -7,6 +7,7 @@ import { useAuth } from "../../lib/auth";
 import { ApiError, del, patch, post, put } from "../../lib/api";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Stat, Textarea, cx } from "../../components/ui";
 import { Modal } from "../../components/Modal";
+import { PushCard } from "../../components/PushCard";
 import { FEATURE_LABEL, INVOICE_STATUS_LABEL, ORG_STATUS_LABEL, TICKET_CATEGORY_LABEL, TICKET_STATUS_LABEL, fmtAgo, fmtDate, fmtDateTime, parsePlanFeatures, yen } from "../../lib/format";
 
 interface ContractRes {
@@ -468,6 +469,7 @@ function NotifyTab() {
     <div className="space-y-6">
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       {!data.channels.email && <Alert tone="amber">メール送信は運営側で準備中です。設定は保存でき、準備が整い次第送信されます。</Alert>}
+      <PushCard />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title="アラートの通知先">
           <div className="space-y-4">

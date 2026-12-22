@@ -36,10 +36,11 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: ["/push-sw.js"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/ws\//, /^\/lp(\/|$)/],
         globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"],
-        globIgnores: ["lp/**"],
+        globIgnores: ["lp/**", "push-sw.js", "og.png"],
         runtimeCaching: [
           {
             // 設備カルテ・マスタは地下室等でも参照できるよう NetworkFirst でキャッシュ

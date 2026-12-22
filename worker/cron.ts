@@ -1,6 +1,11 @@
 // 定期実行（Cron Trigger）: 通知の再送とリマインダー
 import { retryOutbox, getNotifyConfig, notify, emailTemplate, orgBillingRecipients, type Message } from "./lib/notify";
 
+import { sealRecords } from "./lib/ledger";
+import { alertMissed, remindDue, runSchedules } from "./lib/schedule";
+import { alertOverdueActions } from "./lib/actions";
+import { autoSendReports } from "./lib/report";
+
 const DAY = 86400_000;
 const date = (ms: number) => new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "long" }).format(ms);
 
@@ -45,4 +50,17 @@ export async function runScheduled(env: Env) {
     env.DB.prepare("DELETE FROM password_resets WHERE expires_at < ?").bind(t - DAY)
   ]);
   return { retry, reminders: msgs.length };
+}
+
+/** 予定の照合・期限の通知・記録の封印・報告書の自動送付。1つが失敗しても残りは続ける */
+export async function runProofLoop(env: Env, onError: (step: string, e: unknown) => Promise<unknown>) {
+  const steps: [string, () => Promise<unknown>][] = [
+    ["schedules", () => runSchedules(env)],
+    ["remind", () => remindDue(env)],
+    ["missed", () => alertMissed(env)],
+    ["actions", () => alertOverdueActions(env)],
+    ["seal", () => sealRecords(env)],
+    ["autoReport", () => autoSendReports(env)]
+  ];
+  for (const [name, fn] of steps) await fn().catch((e) => onError(name, e));
 }

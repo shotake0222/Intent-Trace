@@ -1,0 +1,213 @@
+#!/usr/bin/env node
+// 予定と抜け・是正対応・記録の封印・報告書の発行と照合・閲覧専用ページ・テンプレート・要確認の検知・プッシュ登録の結合テスト
+// （ローカル専用。時間の経過と改ざんを再現するため、ローカルDBを直接書き換える）
+import { readFileSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { client } from "./lib.mjs";
+
+const base = process.argv[2] ?? "http://127.0.0.1:5173";
+let pass = 0, failed = 0;
+const check = (n, ok, x) => (ok ? (pass++, console.log(`  ✓ ${n}`)) : (failed++, console.log(`  ✗ ${n}`, x === undefined ? "" : JSON.stringify(x)?.slice(0, 600))));
+const dir = ".wrangler/state/v3/d1/miniflare-D1DatabaseObject";
+const dbFile = readdirSync(dir).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite").map((f) => `${dir}/${f}`).find((f) => {
+  const d = new DatabaseSync(f);
+  try { return !!d.prepare("SELECT 1 FROM sqlite_master WHERE name = 'schedule_slots'").get(); } finally { d.close(); }
+});
+const sql = (q, ...p) => {
+  const d = new DatabaseSync(dbFile);
+  d.exec("PRAGMA busy_timeout = 5000");
+  try { return /^\s*select/i.test(q) ? d.prepare(q).all(...p) : d.prepare(q).run(...p); } finally { d.close(); }
+};
+const cron = () => fetch(`${base}/cdn-cgi/handler/scheduled`).then(() => new Promise((r) => setTimeout(r, 1500)));
+const ids = JSON.parse(readFileSync("seed/demo-ids.json", "utf8"));
+const uid = () => crypto.randomUUID();
+const now = () => Date.now();
+const month = (ms = now()) => new Date(ms + 9 * 3600_000).toISOString().slice(0, 7);
+
+const admin = client(base);
+await admin.post("/api/auth/login", { email: "admin@demo.example", password: "demo-admin-pass" });
+const worker = client(base);
+await worker.post("/api/auth/worker-login", { orgCode: "DEMO", employeeCode: "W002", pin: "1234" });
+const other = client(base);
+const reg = await other.req("POST", "/api/signup", { companyName: "別会社", name: "別 人", email: `proof-${now()}@example.com`, password: "other-pass-1234", agree: true, termsVersion: (await other.get("/api/signup/status")).termsVersion }, { "cf-connecting-ip": `203.0.113.${Math.floor(Math.random() * 250) + 1}` });
+if (reg.status !== 200) throw new Error("signup failed " + JSON.stringify(reg.data));
+const otherSite = (await other.get("/api/admin/sites")).sites[0].id;
+const anon = client(base);
+const tap = (c, tagId, at = now(), offline = false) => c.post("/api/tap", { tagId, clientEventId: uid(), occurredAt: at, source: "pwa_qr", offline });
+
+console.log("業種テンプレート");
+const tpl = await other.post("/api/manage/templates/apply", { code: "building", siteId: otherSite });
+const oTags = await other.get("/api/admin/tags");
+check("場所・設備・タグを一度に作成", tpl.tagIds.length === 9 && oTags.length === 9 && tpl.equipment === 4, tpl);
+check("ラベルを印刷できる", String((await other.req("GET", `/api/admin/tags/labels?ids=${tpl.tagIds.join(",")}`)).data).includes("給水ポンプ"));
+const oSch = await other.get("/api/manage/schedules");
+check("ルートと予定も作成", oSch.length === 1 && oSch[0].weekdays === 62 && (await other.get("/api/admin/routes"))[0].points.length === 5, oSch);
+check("重ねて適用はできない", (await other.req("POST", "/api/manage/templates/apply", { code: "building", siteId: otherSite })).status === 409);
+check("他社の現場には適用できない", (await other.req("POST", "/api/manage/templates/apply", { code: "cleaning", siteId: ids.siteId })).status === 404);
+check("作業員は適用できない", (await worker.req("POST", "/api/manage/templates/apply", { code: "cleaning", siteId: ids.siteId })).status === 403);
+
+console.log("予定と抜けの検知");
+const base0 = { siteId: ids.siteId, freq: "weekly", weekdays: 127, startMin: 0, windowMin: 1440 };
+check("他社の設備では作れない", (await other.req("POST", "/api/manage/schedules", { ...base0, siteId: otherSite, kind: "inspection", equipmentId: ids.equipment.pump, name: "x" })).status === 404);
+check("ルートなしの巡回は拒否", (await admin.req("POST", "/api/manage/schedules", { ...base0, kind: "patrol", name: "x" })).status === 422);
+const route = await admin.post("/api/admin/routes", { siteId: ids.siteId, name: `検証ルート${now()}`, enforceOrder: false, tagIds: [ids.tags.entrance, ids.tags.machine, ids.tags.office] });
+const sP = await admin.post("/api/manage/schedules", { ...base0, kind: "patrol", routeId: route.id, name: "検証巡回" });
+const eqX = (await admin.post("/api/admin/equipment", { siteId: ids.siteId, name: "検証設備", checklist: [] })).id;
+const tagX = (await admin.post("/api/admin/tags", { siteId: ids.siteId, kind: "equipment", label: "検証設備", equipmentId: eqX })).id;
+const sI = await admin.post("/api/manage/schedules", { ...base0, kind: "inspection", equipmentId: eqX, name: "検証点検" });
+let today = await worker.get("/api/today");
+const slotOf = (t, name) => t.slots.find((s) => s.name === name);
+check("作業員の画面に今日の予定が出る", slotOf(today, "検証巡回")?.status === "pending" && slotOf(today, "検証点検")?.status === "pending", today.slots);
+const run = await worker.post("/api/patrol/runs", { routeId: route.id });
+let last;
+for (const t of [ids.tags.entrance, ids.tags.machine, ids.tags.office]) last = await tap(worker, t);
+check("巡回を完了すると予定も実施済みになる", last.patrol?.status === "completed" && slotOf(await worker.get("/api/today"), "検証巡回")?.status === "done", last);
+// 期限切れを再現: 枠を過去にずらす
+sql("UPDATE schedule_slots SET due_from = ?, due_to = ? WHERE schedule_id = ? AND status = 'pending' AND due_from <= ?", now() - 4 * 3600_000, now() - 60_000, sI.id, now());
+const alertsBefore = (await admin.get("/api/admin/alerts?open=1")).filter((a) => a.type === "schedule_missed").length;
+await cron();
+let slots = (await admin.get(`/api/manage/slots?siteId=${ids.siteId}`)).slots.filter((s) => s.schedule_id === sI.id);
+const missed = slots.find((s) => s.status === "missed");
+let al = (await admin.get("/api/admin/alerts?open=1")).filter((a) => a.type === "schedule_missed");
+check("期限までに無ければ「未実施」になり知らせる", !!missed && al.length === alertsBefore + 1 && al.some((a) => a.message.includes("検証点検")), { slots, al });
+await cron();
+check("同じ抜けを二度は知らせない", (await admin.get("/api/admin/alerts?open=1")).filter((a) => a.type === "schedule_missed").length === alertsBefore + 1);
+check("他社は理由を書けない", (await other.req("POST", `/api/manage/slots/${missed.id}/note`, { note: "x" })).status === 404);
+await admin.post(`/api/manage/slots/${missed.id}/note`, { note: "休館のため", excused: true });
+const st1 = await admin.get(`/api/manage/slots?siteId=${ids.siteId}`);
+check("対象外にすると実施率から外れる", st1.slots.find((s) => s.id === missed.id)?.status === "excused" && st1.stats.missed === 0 && st1.stats.rate === 100, st1.stats);
+await admin.post(`/api/manage/slots/${missed.id}/note`, { note: "やはり実施が必要だった", excused: false });
+// 圏外で実施していた記録があとから届く
+const lateAt = now() - 3 * 3600_000;
+const lateTap = { tagId: tagX, clientEventId: uid(), occurredAt: lateAt - 60_000, source: "pwa_qr", offline: true };
+await worker.post("/api/tap", lateTap);
+await worker.post("/api/inspections", { equipmentId: eqX, tapClientEventId: lateTap.clientEventId, clientEventId: uid(), result: "ok", checklist: [], startedAt: lateAt - 60_000, completedAt: lateAt });
+slots = (await admin.get(`/api/manage/slots?siteId=${ids.siteId}`)).slots;
+check("圏外の記録があとから届くと「実施」に直る", slots.find((s) => s.id === missed.id)?.status === "done", slots.find((s) => s.id === missed.id));
+await admin.post(`/api/manage/schedules/${sI.id}/stop`);
+check("予定をやめても実績は残る", (await admin.get(`/api/manage/slots?siteId=${ids.siteId}`)).slots.some((s) => s.id === missed.id) && !(await admin.get("/api/manage/schedules")).some((s) => s.id === sI.id));
+
+console.log("是正対応");
+const upload = async (c, bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9])) => {
+  const r = await fetch(`${base}/api/files?kind=photo`, { method: "POST", headers: { "content-type": "image/jpeg", "x-filename": "p.jpg", cookie: c.cookie(), origin: base }, body: bytes });
+  return (await r.json()).id;
+};
+const before = await upload(worker);
+await tap(worker, ids.tags.pump);
+const inspBody = { equipmentId: ids.equipment.pump, clientEventId: uid(), result: "ng", note: "継手から水漏れ", checklist: [{ item: "漏水なし", ok: false }, { item: "吐出圧力が基準内", ok: true }], photoKeys: [before], completedAt: now() };
+await worker.post("/api/inspections", inspBody);
+check("再送しても重複しない", (await worker.post("/api/inspections", inspBody)).duplicate === true);
+let acts = (await admin.get(`/api/manage/actions?siteId=${ids.siteId}&open=1`)).filter((a) => a.detail === "継手から水漏れ" && a.status === "open");
+const act = acts[0];
+check("点検の異常から自動で起票（1件・優先・写真つき）", acts.length === 1 && act.title === "給水ポンプ P-1: 「漏水なし」が否" && act.priority === "high" && act.beforePhotos[0] === before && act.due_at > now(), acts);
+await worker.post("/api/incidents", { clientEventId: uid(), siteId: ids.siteId, severity: "warning", title: "床が滑りやすい", occurredAt: now() });
+await worker.post("/api/incidents", { clientEventId: uid(), siteId: ids.siteId, severity: "info", title: "軽微な気づき", occurredAt: now() });
+acts = await admin.get(`/api/manage/actions?siteId=${ids.siteId}`);
+check("ヒヤリハットは注意以上だけ起票", acts.some((a) => a.title === "ヒヤリハット: 床が滑りやすい") && !acts.some((a) => a.title.includes("軽微な気づき")));
+check("他社からは見えない・変えられない", (await other.get("/api/manage/actions")).length === 0 && (await other.req("PATCH", `/api/manage/actions/${act.id}`, { priority: "normal" })).status === 404);
+const otherUser = (await other.get("/api/auth/me")).id;
+check("他社の人を担当にできない", (await admin.req("PATCH", `/api/manage/actions/${act.id}`, { assigneeId: otherUser })).status === 404, otherUser);
+await admin.must("PATCH", `/api/manage/actions/${act.id}`, { assigneeId: ids.users.sato, dueAt: now() - 1000 });
+check("担当者の画面に出る", (await worker.get("/api/actions")).find((a) => a.id === act.id)?.mine === true && (await worker.get("/api/today")).actions.overdue >= 1);
+await cron();
+check("期限切れを知らせる", (await admin.get("/api/admin/alerts?open=1")).some((a) => a.type === "action_overdue" && a.message.includes("給水ポンプ")));
+check("内容なしの完了は拒否", (await worker.req("POST", `/api/actions/${act.id}/done`, { note: " " })).status === 422);
+const after = await upload(worker);
+const done = await worker.post(`/api/actions/${act.id}/done`, { note: "パッキンを交換", photoKeys: [after] });
+check("完了報告（直前にタグへ触れていれば現地扱い）", done.onSite === true, done);
+check("二重の完了報告は拒否", (await worker.req("POST", `/api/actions/${act.id}/done`, { note: "x" })).status === 409);
+await admin.post(`/api/manage/actions/${act.id}/reopen`, { note: "写真が不鮮明" });
+check("差し戻せる", (await worker.get("/api/actions")).find((a) => a.id === act.id)?.status === "open");
+await worker.post(`/api/actions/${act.id}/done`, { note: "パッキンを交換し再撮影", photoKeys: [after] });
+await admin.post(`/api/manage/actions/${act.id}/close`);
+const ev = await admin.get(`/api/manage/actions/${act.id}/events`);
+check("経過がすべて残る", ev.map((e) => e.type).join() === "created,assigned,done,reopened,done,closed", ev.map((e) => e.type));
+const inc = acts.find((a) => a.title === "ヒヤリハット: 床が滑りやすい");
+check("報告なしで閉じるには理由が必要", (await admin.req("POST", `/api/manage/actions/${inc.id}/close`, {})).status === 422);
+
+console.log("記録の封印と報告書");
+const issue = await admin.post("/api/manage/issues", { siteId: ids.siteId, month: month() });
+const v = async (id = issue.id) => (await anon.req("GET", `/api/public/report/${id}`)).data;
+let r0 = await v();
+check("発行してログインなしで照合できる", r0.documentOk === true && r0.recordsOk === true && r0.records > 5 && r0.summary.actionsClosed >= 1, r0);
+const doc = await fetch(`${base}/api/public/report/${issue.id}/doc`);
+const html = await doc.text();
+check("原本にQR・実施率・是正対応が載る", html.includes(`/v/${issue.id}`) && html.includes("予定の実施率") && html.includes("パッキンを交換し再撮影") && !html.includes("<script"), html.slice(0, 200));
+check("原本はスクリプトを動かせない設定", /default-src 'none'/.test(doc.headers.get("content-security-policy") ?? "") && (doc.headers.get("x-robots-tag") ?? "").includes("noindex"));
+await worker.post("/api/incidents", { clientEventId: uid(), siteId: ids.siteId, severity: "info", title: "発行後の記録", occurredAt: now() });
+await cron();
+check("発行後に記録が増えても照合は一致のまま", (await v()).recordsOk === true);
+const chain = async () => {
+  let r = { checked: 0, done: false };
+  while (!r.done) r = await admin.get(`/api/manage/ledger/verify?after=${r.checked}`);
+  return r;
+};
+const c0 = await chain();
+check("全記録の検査に合格", c0.ok === true && c0.checked > 20, c0);
+const target = sql("SELECT id, note FROM inspections WHERE note = '継手から水漏れ'")[0];
+sql("UPDATE inspections SET note = '異常なし' WHERE id = ?", target.id);
+const c1 = await chain();
+check("書き換えを検査で見つける", c1.ok === false && c1.broken.problem === "記録の書き換え" && c1.broken.kind === "inspection", c1);
+r0 = await v();
+check("書き換えを報告書の照合でも見つける", r0.recordsOk === false && r0.documentOk === true, r0);
+sql("UPDATE inspections SET note = ? WHERE id = ?", target.note, target.id);
+check("元に戻すと一致する", (await chain()).ok === true && (await v()).recordsOk === true);
+const led = sql("SELECT rowid, * FROM ledger WHERE org_id = (SELECT org_id FROM sites WHERE id = ?) AND seq = 3", ids.siteId)[0];
+sql("UPDATE ledger SET hash = 'X' WHERE org_id = ? AND seq = 3", led.org_id);
+check("封印そのものの書き換えも見つける", (await chain()).ok === false);
+sql("UPDATE ledger SET hash = ? WHERE org_id = ? AND seq = 3", led.hash, led.org_id);
+const issue2 = await admin.post("/api/manage/issues", { siteId: ids.siteId, month: month() });
+check("再発行は第2版になり、旧版に案内が出る", issue2.number === issue.number + 1 && (await v()).latest === issue2.number, issue2);
+check("他社は取り消せない", (await other.req("POST", `/api/manage/issues/${issue.id}/revoke`)).status === 404);
+await admin.post(`/api/manage/issues/${issue.id}/revoke`);
+check("取り消すと原本は開けず、取消済みと出る", (await v()).revokedAt > 0 && (await v()).summary === null && (await anon.req("GET", `/api/public/report/${issue.id}/doc`)).status === 404);
+check("未来の月・他社の現場では発行できない", (await admin.req("POST", "/api/manage/issues", { siteId: ids.siteId, month: "2999-01" })).status === 422 && (await admin.req("POST", "/api/manage/issues", { siteId: otherSite, month: month() })).status === 404);
+check("でたらめなIDは404", (await anon.req("GET", "/api/public/report/abc")).status === 404 && (await anon.req("GET", `/api/public/report/${"A".repeat(22)}`)).status === 404);
+check("プレビューは従来どおり開ける", String((await admin.req("GET", `/api/reports/monthly?siteId=${ids.siteId}&month=${month()}`)).data).includes("確認用のプレビュー"));
+
+console.log("閲覧専用ページ");
+const sh = await admin.post("/api/manage/shares", { siteId: ids.siteId, label: "○○不動産", days: 30 });
+const token = sh.url.split("/s/")[1];
+const s1 = (await anon.req("GET", `/api/public/share/${token}`)).data;
+check("ログインなしで見られる", s1.siteName === "立川サンプルビル" && s1.inspections.length > 0 && s1.actions.some((a) => a.donePhotos.includes(after)), s1.siteName);
+check("名前は出さない設定が効く", !JSON.stringify(s1.inspections.map((i) => i.userName)).includes("佐藤") && s1.actions.every((a) => a.doneBy === null));
+check("写真を見られる", (await fetch(`${base}/api/public/share/${token}/photo/${before}`)).status === 200);
+const stray = await upload(worker);
+check("記録に付いていない写真は見られない", (await fetch(`${base}/api/public/share/${token}/photo/${stray}`)).status === 404);
+check("共有リンクで会社の写真APIは使えない", (await fetch(`${base}/api/files/${before}`)).status === 401);
+const sh2 = await admin.post("/api/manage/shares", { siteId: ids.siteId, label: "名前あり・写真なし", showNames: true, showPhotos: false });
+const t2 = sh2.url.split("/s/")[1];
+const s2 = (await anon.req("GET", `/api/public/share/${t2}`)).data;
+check("名前あり・写真なしの設定", s2.inspections.some((i) => i.userName?.includes("佐藤")) && s2.inspections.every((i) => !i.photos.length) && (await fetch(`${base}/api/public/share/${t2}/photo/${before}`)).status === 404);
+check("閲覧数が数えられる", (await admin.get("/api/manage/shares")).find((x) => x.id === sh.id).views === 1);
+const mgr = client(base);
+await mgr.post("/api/auth/login", { email: "manager@demo.example", password: "demo-manager-pass" });
+check("発行は管理者だけ", (await mgr.req("POST", "/api/manage/shares", { siteId: ids.siteId, label: "x" })).status === 403);
+check("他社は止められない", (await other.req("POST", `/api/manage/shares/${sh.id}/revoke`)).status === 404);
+sql("UPDATE shares SET expires_at = ? WHERE id = ?", now() - 1000, sh2.id);
+check("期限が切れると開けない", (await anon.req("GET", `/api/public/share/${t2}`)).status === 404);
+await admin.post(`/api/manage/shares/${sh.id}/revoke`);
+check("止めると開けない", (await anon.req("GET", `/api/public/share/${token}`)).status === 404 && (await fetch(`${base}/api/public/share/${token}/photo/${before}`)).status === 404);
+
+console.log("自動送付先・要確認の記録・通知");
+check("スタンダードでは自動送付を使えない", (await other.req("POST", "/api/manage/recipients", { siteId: otherSite, email: "a@example.com" })).data.code === "plan_required");
+await admin.post("/api/manage/recipients", { siteId: ids.siteId, name: "オーナー", email: "Owner@example.com" });
+check("宛先を登録（重複は拒否）", (await admin.get("/api/manage/recipients")).some((x) => x.email === "owner@example.com") && (await admin.req("POST", "/api/manage/recipients", { siteId: ids.siteId, email: "owner@example.com" })).status === 409);
+const flags = await admin.get("/api/manage/flags");
+check("離れた場所の連続読取を検知", flags.available && flags.flags.some((f) => f.rule === "burst"), flags.flags.slice(0, 2));
+check("スタンダードでは要確認の一覧は出ない", (await other.get("/api/manage/flags")).available === false);
+await admin.post(`/api/manage/flags/${flags.flags[0].id}/review`, { note: "確認済み" });
+check("確認済みにすると消える", !(await admin.get("/api/manage/flags")).flags.some((f) => f.id === flags.flags[0].id));
+const key = (await worker.get("/api/push")).publicKey;
+check("通知用の鍵は1度だけ作られる", key.length === 87 && key === (await admin.get("/api/push")).publicKey, key);
+const ec = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+const b64 = (b) => Buffer.from(b).toString("base64url");
+const keys = { p256dh: b64(await crypto.subtle.exportKey("raw", ec.publicKey)), auth: b64(crypto.getRandomValues(new Uint8Array(16))) };
+check("配信サーバー以外の宛先は拒否", (await worker.req("POST", "/api/push/subscribe", { endpoint: "https://attacker.example/x", keys })).status === 422);
+const endpoint = `https://fcm.googleapis.com/fcm/send/test-${uid()}`;
+await worker.post("/api/push/subscribe", { endpoint, keys });
+check("端末を登録・解除できる", (await worker.get("/api/push")).devices === 1 && (await worker.post("/api/push/unsubscribe", { endpoint })).ok && (await worker.get("/api/push")).devices === 0);
+check("サーバーエラーは起きていない", sql("SELECT path, message FROM error_events WHERE source = 'server' AND (path LIKE '%manage%' OR path LIKE '%public%' OR path LIKE 'cron.%')").length === 0, sql("SELECT path, message FROM error_events WHERE source='server' ORDER BY created_at DESC LIMIT 5"));
+
+console.log(`\n結果: ${pass} 件成功 / ${failed} 件失敗`);
+process.exit(failed ? 1 : 0);

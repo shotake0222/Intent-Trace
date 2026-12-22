@@ -1,10 +1,15 @@
 // 現場（作業員PWA）向け API
 import { z } from "zod";
 import { HTTPException } from "hono/http-exception";
-import { createRouter, body, fail, newId, now, audit, raiseAlert, broadcast, assertSiteInOrg, assertOwned, assertOwnedAll } from "../lib/app";
+import { createRouter, body, fail, newId, now, audit, raiseAlert, broadcast, assertSiteInOrg, assertOwned, assertOwnedAll, parseJson } from "../lib/app";
 import { requireAuth } from "../lib/auth";
 import { loadTag, evaluateAssurance } from "../lib/tags";
 import { processTap } from "../lib/tap";
+import { actionStatements, eventStatement } from "../lib/actions";
+import { checkBurst, checkInspectionSpeed, checkPatrolSpeed } from "../lib/flags";
+import { settleSlots } from "../lib/schedule";
+import { DAY, jstDayStart } from "../lib/time";
+import { getVapid, isPushEndpoint, pushToManagers, pushToUser, saveSubscription } from "../lib/webpush";
 import {
   resolveTag,
   buildEquipmentCard,
@@ -39,6 +44,82 @@ async function tagForUser(env: Env, tagId: string, orgId: string) {
   if (!tag.active) fail(404, "このタグは無効化されています");
   return tag;
 }
+
+/** 記録の保存後に行う照合・検知。失敗しても、保存済みの記録をエラー扱いにしない（予定の照合は定期処理でも行う） */
+async function afterRecord(fn: () => Promise<unknown>) {
+  try {
+    await fn();
+  } catch (e) {
+    console.error("afterRecord failed", e);
+  }
+}
+
+// ---------- 今日の予定・是正対応 ----------
+r.get("/today", async (c) => {
+  const u = c.get("user");
+  const t = now();
+  const day = jstDayStart(t);
+  const [slots, actions] = await Promise.all([
+    c.env.DB.prepare(
+      `SELECT sl.id, sl.due_from, sl.due_to, sl.status, sl.done_at, s.name, s.kind, s.route_id, e.name AS equipment_name, g.name AS site_name, us.name AS done_by_name
+         FROM schedule_slots sl JOIN schedules s ON s.id = sl.schedule_id JOIN sites g ON g.id = sl.site_id LEFT JOIN equipment e ON e.id = s.equipment_id LEFT JOIN users us ON us.id = sl.done_by
+        WHERE sl.org_id = ? AND sl.due_to > ? AND sl.due_from < ? AND sl.status <> 'excused' ORDER BY sl.status = 'done', sl.due_to LIMIT 50`
+    )
+      .bind(u.orgId, day, day + DAY)
+      .all(),
+    c.env.DB.prepare("SELECT COALESCE(SUM(assignee_id = ?1),0) AS mine, COUNT(*) AS open, COALESCE(SUM(assignee_id = ?1 AND due_at < ?3),0) AS overdue FROM actions WHERE org_id = ?2 AND status = 'open'").bind(u.id, u.orgId, t).first()
+  ]);
+  return c.json({ slots: slots.results, actions });
+});
+
+r.get("/actions", async (c) => {
+  const u = c.get("user");
+  const { results } = await c.env.DB.prepare(
+    `SELECT a.id, a.title, a.detail, a.priority, a.due_at, a.status, a.created_at, a.done_at, a.before_photos_json, a.assignee_id, a.equipment_id, g.name AS site_name, e.name AS equipment_name, ua.name AS assignee_name
+       FROM actions a JOIN sites g ON g.id = a.site_id LEFT JOIN equipment e ON e.id = a.equipment_id LEFT JOIN users ua ON ua.id = a.assignee_id
+      WHERE a.org_id = ?1 AND (a.status = 'open' OR (a.done_by = ?2 AND a.done_at > ?3)) ORDER BY a.status <> 'open', a.assignee_id IS NOT ?2, a.due_at LIMIT 100`
+  )
+    .bind(u.orgId, u.id, now() - 7 * DAY)
+    .all<Record<string, unknown> & { before_photos_json: string; assignee_id: string | null }>();
+  return c.json(results.map(({ before_photos_json, ...a }) => ({ ...a, mine: a.assignee_id === u.id, beforePhotos: parseJson(before_photos_json, []) })));
+});
+
+r.post("/actions/:id/done", async (c) => {
+  const u = c.get("user");
+  const b = await body(c, z.object({ note: z.string().trim().min(1, "対応内容を入力してください").max(2000), photoKeys: z.array(z.string()).max(10).default([]) }));
+  const a = await c.env.DB.prepare("SELECT id, site_id, title, status, equipment_id FROM actions WHERE id = ? AND org_id = ?").bind(c.req.param("id"), u.orgId).first<{ id: string; site_id: string; title: string; status: string; equipment_id: string | null }>();
+  if (!a) fail(404, "是正対応が見つかりません");
+  if (a.status !== "open") fail(409, "すでに完了報告されています", "already_done");
+  await assertOwnedAll(c.env, "document", b.photoKeys, u.orgId);
+  const onSite = a.equipment_id ? !!(await findRecentEquipmentTap(c.env, u.id, a.equipment_id, PRESENCE_WINDOW)) : false;
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE actions SET status = 'done', done_note = ?, done_photos_json = ?, done_by = ?, done_at = ?, done_on_site = ? WHERE id = ? AND status = 'open'").bind(b.note, JSON.stringify(b.photoKeys), u.id, now(), onSite ? 1 : 0, a.id),
+    eventStatement(c.env, { actionId: a.id, orgId: u.orgId, siteId: a.site_id, type: "done", userId: u.id, note: b.note, photos: b.photoKeys })
+  ]);
+  await pushToManagers(c.env, u.orgId, { title: "是正対応の完了報告", body: `${a.title}（${u.name}）`, url: "/admin/actions", tag: "action-done" });
+  return c.json({ ok: true, onSite });
+});
+
+// ---------- プッシュ通知 ----------
+r.get("/push", async (c) => {
+  const u = c.get("user");
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?").bind(u.id).first<{ n: number }>();
+  return c.json({ publicKey: (await getVapid(c.env)).publicKey, devices: n?.n ?? 0 });
+});
+r.post("/push/subscribe", async (c) => {
+  const u = c.get("user");
+  if (u.impersonatedBy) fail(403, "代理ログイン中は通知を登録できません");
+  const b = await body(c, z.object({ endpoint: z.string().max(1000), keys: z.object({ p256dh: z.string().regex(/^[A-Za-z0-9_-]{86,88}=*$/), auth: z.string().regex(/^[A-Za-z0-9_-]{22}=*$/) }) }));
+  if (!isPushEndpoint(b.endpoint)) fail(422, "対応していないブラウザです");
+  await saveSubscription(c.env, u, { endpoint: b.endpoint, ...b.keys, label: c.req.header("user-agent")?.slice(0, 200) ?? null });
+  return c.json({ ok: true });
+});
+r.post("/push/unsubscribe", async (c) => {
+  const b = await body(c, z.object({ endpoint: z.string().max(1000) }));
+  await c.env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?").bind(b.endpoint, c.get("user").id).run();
+  return c.json({ ok: true });
+});
+r.post("/push/test", async (c) => c.json(await pushToUser(c.env, c.get("user").id, { title: "Intent-Trace", body: "通知の設定ができました。この端末に警報が届きます。", url: "/", tag: "test" })));
 
 // ---------- タグ（仮想ビーコン） ----------
 r.get("/tags/:id", async (c) => {
@@ -83,6 +164,14 @@ r.post("/tap", async (c) => {
     warnings: a.warnings,
     meta: { ua: c.req.header("user-agent")?.slice(0, 200), colo: (c.req.raw.cf as { colo?: string } | undefined)?.colo }
   });
+  if (!res.duplicate)
+    await afterRecord(async () => {
+      await checkBurst(c.env, { id: res.tapEventId, orgId: u.orgId, siteId: tag.site_id, userId: u.id, tagId: tag.id, tagLabel: tag.label, occurredAt: b.offline || Math.abs(b.occurredAt - now()) < 5 * 60_000 ? b.occurredAt : now() });
+      if (res.patrol?.status === "completed") {
+        await checkPatrolSpeed(c.env, { runId: res.patrol.runId, orgId: u.orgId, siteId: tag.site_id, userId: u.id });
+        await settleSlots(c.env, u.orgId);
+      }
+    });
   return c.json(res);
 });
 
@@ -176,12 +265,34 @@ r.post("/inspections", async (c) => {
 
   await assertOwnedAll(c.env, "document", b.photoKeys, u.orgId);
   const id = await idFrom(dupId);
-  await c.env.DB.prepare(
+  const startedAt = b.startedAt ?? null;
+  const insert = c.env.DB.prepare(
     `INSERT INTO inspections (id, org_id, site_id, equipment_id, user_id, tap_event_id, result, checklist_json, note, photo_keys_json, started_at, completed_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`
   )
-    .bind(id, u.orgId, e.site_id, e.id, u.id, tapId, b.result, JSON.stringify(b.checklist), b.note ?? null, JSON.stringify(b.photoKeys), b.startedAt ?? null, completedAt)
-    .run();
+    .bind(id, u.orgId, e.site_id, e.id, u.id, tapId, b.result, JSON.stringify(b.checklist), b.note ?? null, JSON.stringify(b.photoKeys), startedAt, completedAt);
+  // 異常・要フォローは、記録と同時に是正対応を起票する（片方だけ残ることがないよう1つの処理にまとめる）
+  const ngItems = b.checklist.filter((x) => !x.ok).map((x) => x.item);
+  const action =
+    b.result === "ok"
+      ? null
+      : actionStatements(c.env, {
+          orgId: u.orgId,
+          siteId: e.site_id,
+          source: "inspection",
+          sourceId: id,
+          equipmentId: e.id,
+          title: `${e.name}: ${ngItems.length ? `${ngItems.map((x) => `「${x}」`).join("")}が否` : b.result === "ng" ? "点検で異常あり" : "要フォロー"}`,
+          detail: b.note ?? null,
+          priority: b.result === "ng" ? "high" : "normal",
+          beforePhotos: b.photoKeys,
+          createdBy: u.id
+        });
+  await c.env.DB.batch([insert, ...(action?.stmts ?? [])]);
+  await afterRecord(async () => {
+    await checkInspectionSpeed(c.env, { id, orgId: u.orgId, siteId: e.site_id, userId: u.id, equipment: e.name, items: b.checklist.length, startedAt, completedAt, allOk: b.checklist.every((x) => x.ok) });
+    await settleSlots(c.env, u.orgId);
+  });
   if (b.result !== "ok") {
     await raiseAlert(c.env, {
       orgId: u.orgId,
@@ -371,12 +482,16 @@ r.post("/incidents", async (c) => {
   await assertOwnedAll(c.env, "document", b.photoKeys, u.orgId);
   const id = newId();
   const t = now();
-  const res = await c.env.DB.prepare(
+  const insert = c.env.DB.prepare(
     `INSERT OR IGNORE INTO incidents (id, org_id, site_id, zone_id, source, severity, user_id, equipment_id, device_id, device_event_id, title, note, photo_keys_json, occurred_at, received_at)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   )
-    .bind(id, u.orgId, b.siteId, zoneId, "manual", b.severity, u.id, b.equipmentId ?? null, `user:${u.id}`, b.clientEventId, b.title, b.note ?? null, JSON.stringify(b.photoKeys), Math.min(b.occurredAt, t), t)
-    .run();
+    .bind(id, u.orgId, b.siteId, zoneId, "manual", b.severity, u.id, b.equipmentId ?? null, `user:${u.id}`, b.clientEventId, b.title, b.note ?? null, JSON.stringify(b.photoKeys), Math.min(b.occurredAt, t), t);
+  const action =
+    b.severity === "info"
+      ? null
+      : actionStatements(c.env, { orgId: u.orgId, siteId: b.siteId, source: "incident", sourceId: id, equipmentId: b.equipmentId ?? null, title: `ヒヤリハット: ${b.title}`, detail: b.note ?? null, priority: b.severity === "danger" ? "high" : "normal", beforePhotos: b.photoKeys, createdBy: u.id });
+  const [res] = await c.env.DB.batch([insert, ...(action?.stmts ?? [])]);
   if (res.meta.changes === 0) return c.json({ duplicate: true });
   await broadcast(c.env, { type: "incident", siteId: b.siteId, at: t, data: { id, source: "manual", severity: b.severity, title: b.title, userName: u.name } });
   if (b.severity === "danger") {

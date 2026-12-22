@@ -8,7 +8,7 @@ const VARIANT: Record<Variant, string> = {
   accent: "bg-amber-500 text-slate-950 hover:bg-amber-400 disabled:bg-amber-200",
   danger: "bg-red-600 text-white hover:bg-red-500 disabled:bg-red-300",
   ghost: "bg-transparent text-slate-700 hover:bg-slate-200/60",
-  outline: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+  outline: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-40"
 };
 
 export function Button({ variant = "primary", size = "md", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm" | "md" | "lg" }) {

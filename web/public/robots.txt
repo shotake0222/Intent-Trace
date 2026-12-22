@@ -6,5 +6,7 @@ Disallow: /login
 Disallow: /signup
 Disallow: /admin
 Disallow: /ops
+Disallow: /s/
+Disallow: /v/
 
 Sitemap: https://intent-trace.harahetta222.workers.dev/sitemap.xml

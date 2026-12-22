@@ -80,6 +80,7 @@
       </a>
       <nav class="hidden items-center gap-6 lg:flex" aria-label="ページ内メニュー">
         <a href="#service" class="font-medium text-gray-600 transition hover:text-primary">しくみ</a>
+        <a href="#report" class="font-medium text-gray-600 transition hover:text-primary">報告</a>
         <a href="#features" class="font-medium text-gray-600 transition hover:text-primary">機能</a>
         <a href="#plans" class="font-medium text-gray-600 transition hover:text-primary">導入プラン</a>
         <a href="#pricing" class="font-medium text-gray-600 transition hover:text-primary">料金</a>
@@ -206,7 +207,7 @@
               <rect x="370" y="222" width="220" height="50" rx="12" fill="#ffffff" fill-opacity="0.12" />
               <text x="480" y="252" text-anchor="middle" font-weight="700">見守る（生存確認・期限）</text>
               <rect x="370" y="284" width="220" height="50" rx="12" fill="#ffffff" fill-opacity="0.12" />
-              <text x="480" y="314" text-anchor="middle" font-weight="700">知らせる（メール・LINE）</text>
+              <text x="480" y="314" text-anchor="middle" font-weight="700">知らせる（スマホ・LINEなど）</text>
             </g>
 
             <!-- Manager items -->
@@ -218,13 +219,13 @@
             </g>
             <g>
               <rect x="700" y="165" width="230" height="90" rx="14" fill="#fff" stroke="#a7f3d0" />
-              <text x="720" y="197" font-size="16" font-weight="700" fill="#0f172a">分析と月次報告書</text>
-              <text x="720" y="221" font-size="13" fill="#475569">ヒヤリハットの多い場所・時間</text>
-              <text x="720" y="241" font-size="13" fill="#475569">PDF・CSVで提出</text>
+              <text x="720" y="197" font-size="16" font-weight="700" fill="#0f172a">報告書と閲覧ページ</text>
+              <text x="720" y="221" font-size="13" fill="#475569">オーナーはログインなしで閲覧</text>
+              <text x="720" y="241" font-size="13" fill="#475569">報告書はQRで照合できる</text>
             </g>
             <g>
               <rect x="700" y="270" width="230" height="90" rx="14" fill="#fff" stroke="#a7f3d0" />
-              <text x="720" y="302" font-size="16" font-weight="700" fill="#0f172a">メール・LINE通知</text>
+              <text x="720" y="302" font-size="16" font-weight="700" fill="#0f172a">スマホ・メール・LINE</text>
               <text x="720" y="326" font-size="13" fill="#475569">異常や無応答をすぐ把握</text>
               <text x="720" y="346" font-size="13" fill="#475569">現場のグループにも届く</text>
             </g>
@@ -254,8 +255,40 @@
       </div>
     </section>
 
+    <!-- Proof loop -->
+    <section id="report" class="bg-white py-20">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="mb-12 text-center">
+          <h2 class="text-3xl font-bold text-dark">やった仕事が、オーナーに伝わる</h2>
+          <p class="mx-auto mt-4 max-w-3xl text-gray-600">記録を集めて終わりにしません。予定の抜けを見つけ、異常を直すところまで追い、結果をオーナーや元請けにそのまま見せられます。</p>
+        </div>
+        <ol class="mb-16 grid gap-4 md:grid-cols-4">
+          <li class="rounded-2xl bg-slate-50 p-6"><b class="text-dark">1. 予定を決める</b><p class="mt-2 text-sm text-gray-600">「平日の9時から12時に巡回」のように登録。作業員のスマホに今日の予定が並びます。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><b class="text-dark">2. 抜けを見つける</b><p class="mt-2 text-sm text-gray-600">期限までに終わらなければ自動で通知。圏外の記録があとから届けば、自動で「実施」に直ります。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><b class="text-dark">3. 直すまで追う</b><p class="mt-2 text-sm text-gray-600">点検の異常は自動で是正対応に。担当と期限を決め、直した写真で完了を報告します。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><b class="text-dark">4. そのまま見せる</b><p class="mt-2 text-sm text-gray-600">月次報告書と閲覧専用ページで、実施状況と対応の結果を届けます。</p></li>
+        </ol>
+        <div class="grid items-center gap-12 lg:grid-cols-2">
+          <div class="flex flex-col items-center gap-8 sm:flex-row lg:items-start">
+            <div class="w-56 shrink-0 rounded-[2.5rem] border-8 border-dark bg-dark shadow-2xl"><img src="/lp/img/share.webp" width="585" height="1266" loading="lazy" alt="オーナー向けの閲覧専用ページ。予定の実施率、日ごとの実施状況、異常への対応が表示されている" class="rounded-[2rem]" /></div>
+            <div>
+              <h3 class="mb-3 text-2xl font-bold text-dark">オーナー専用の閲覧ページ</h3>
+              <p class="text-gray-600">リンクを渡すだけ。ログインなしで、実施率・日ごとの状況・異常への対応を見てもらえます。作業員の名前や写真を見せるかどうかは選べ、リンクはいつでも止められます。</p>
+            </div>
+          </div>
+          <div class="flex flex-col items-center gap-8 sm:flex-row lg:items-start">
+            <div class="w-56 shrink-0 overflow-hidden rounded-3xl border-8 border-dark shadow-2xl"><img src="/lp/img/verify.webp" width="585" height="930" loading="lazy" alt="報告書の照合ページ。発行時の内容と一致していることが表示されている" /></div>
+            <div>
+              <h3 class="mb-3 text-2xl font-bold text-dark">QRで照合できる報告書</h3>
+              <p class="text-gray-600">発行した報告書にはQRコードが付きます。受け取った方が読み取ると、報告書ともとの記録が発行後に書き換えられていないかを、その場で確認できます。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Core tech -->
-    <section class="bg-white py-20">
+    <section class="bg-slate-50 py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-16 text-center">
           <span class="text-sm font-bold uppercase tracking-wider text-secondary">Core Technology</span>
@@ -297,7 +330,7 @@
     </section>
 
     <!-- Features grid -->
-    <section id="features" class="bg-slate-50 py-20">
+    <section id="features" class="bg-white py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-12 text-center">
           <span class="text-sm font-bold uppercase tracking-wider text-secondary">Features</span>
@@ -305,24 +338,27 @@
           <p class="mt-4 text-gray-600">すべての機能を1つのサービスで。必要なものから使い始められます。</p>
         </div>
         <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">巡回ルート</h3><p class="text-sm text-gray-600">地点タグを順にかざして巡回を記録。順番の強制、目安時間、未通過地点の確認ができます。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">設備カルテと点検</h3><p class="text-sm text-gray-600">かざすと型式・点検履歴・マニュアルPDFを表示。チェック項目と写真で点検を記録し、期限切れを知らせます。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">バーチャルキー</h3><p class="text-sm text-gray-600">有効な資格を持つ人だけに設備の使用を許可。使用中の人がいれば重複を防ぎ、無資格の操作は管理者に通知。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">手順インターロック</h3><p class="text-sm text-gray-600">「電源遮断 → 検電 → 作業開始」のように、決められた順番でタグをかざさないと次に進めません。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">単独作業の生存確認</h3><p class="text-sm text-gray-600">一人作業の間、一定間隔でタグにかざして応答。応答がなければ管理者へ自動でアラートを送ります。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">ヒヤリハット報告</h3><p class="text-sm text-gray-600">スマホから内容と写真をその場で報告。重大度に応じてダッシュボードと通知に即反映されます。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">リアルタイムダッシュボード</h3><p class="text-sm text-gray-600">現場のタッチ、未対応アラート、単独作業者の残り時間、設備の使用状況をリアルタイムに表示。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">分析・ヒートマップ</h3><p class="text-sm text-gray-600">ゾーン別・曜日×時間帯・作業員別にヒヤリハットと動線を可視化。点検の所要時間も分析します。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">月次報告書・CSV</h3><p class="text-sm text-gray-600">元請け・ビルオーナー向けの月次報告書を自動作成。印刷・PDF保存、記録のCSV出力にも対応。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">メール・LINE通知</h3><p class="text-sm text-gray-600">生存確認の無応答、無資格操作、手順違反、点検異常をメールと現場のLINEグループへ。宛先と種類を選べます。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">オフライン対応</h3><p class="text-sm text-gray-600">地下や機械室など圏外でも記録を端末に保存し、電波が戻ると自動で送信します。</p></div>
-          <div class="rounded-2xl bg-white p-6 shadow-sm"><h3 class="mb-2 font-bold text-dark">タグの登録・交換がかんたん</h3><p class="text-sm text-gray-600">届いたタグは貼った場所でかざして登録。破損時は新しいタグに交換するだけで巡回・手順の設定を引き継ぎます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">予定と抜けの通知</h3><p class="text-sm text-gray-600">巡回や点検の「いつまでに」を曜日・日付で登録。終わっていないものを自動で見つけ、実施率も計算します。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">是正対応</h3><p class="text-sm text-gray-600">点検の異常とヒヤリハットを自動で起票。担当・期限・写真付きの完了報告・確認までを1か所で追えます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">確認をおすすめする記録（プロ）</h3><p class="text-sm text-gray-600">離れた場所の連続読み取りや、ふだんより極端に早い巡回・点検を見つけて、管理者に確認を促します。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">巡回ルート</h3><p class="text-sm text-gray-600">地点タグを順にかざして巡回を記録。順番の強制、目安時間、未通過地点の確認ができます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">設備カルテと点検</h3><p class="text-sm text-gray-600">かざすと型式・点検履歴・マニュアルPDFを表示。チェック項目と写真で点検を記録し、期限切れを知らせます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">バーチャルキー</h3><p class="text-sm text-gray-600">有効な資格を持つ人だけに設備の使用を許可。使用中の人がいれば重複を防ぎ、無資格の操作は管理者に通知。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">手順インターロック</h3><p class="text-sm text-gray-600">「電源遮断 → 検電 → 作業開始」のように、決められた順番でタグをかざさないと次に進めません。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">単独作業の生存確認</h3><p class="text-sm text-gray-600">一人作業の間、一定間隔でタグにかざして応答。応答がなければ管理者へ自動でアラートを送ります。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">ヒヤリハット報告</h3><p class="text-sm text-gray-600">スマホから内容と写真をその場で報告。重大度に応じてダッシュボードと通知に即反映されます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">リアルタイムダッシュボード</h3><p class="text-sm text-gray-600">現場のタッチ、未対応アラート、単独作業者の残り時間、設備の使用状況をリアルタイムに表示。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">分析・ヒートマップ</h3><p class="text-sm text-gray-600">ゾーン別・曜日×時間帯・作業員別にヒヤリハットと動線を可視化。点検の所要時間も分析します。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">月次報告書・CSV</h3><p class="text-sm text-gray-600">元請け・ビルオーナー向けの月次報告書を自動作成。印刷・PDF保存、記録のCSV出力にも対応。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">スマホ・メール・LINE通知</h3><p class="text-sm text-gray-600">生存確認の無応答、無資格操作、手順違反、点検異常をメールと現場のLINEグループへ。宛先と種類を選べます。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">オフライン対応</h3><p class="text-sm text-gray-600">地下や機械室など圏外でも記録を端末に保存し、電波が戻ると自動で送信します。</p></div>
+          <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">タグの登録・交換がかんたん</h3><p class="text-sm text-gray-600">届いたタグは貼った場所でかざして登録。破損時は新しいタグに交換するだけで巡回・手順の設定を引き継ぎます。</p></div>
         </div>
       </div>
     </section>
 
     <!-- Screens -->
-    <section class="bg-white py-20">
+    <section class="bg-slate-50 py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-12 text-center">
           <h2 class="text-3xl font-bold text-dark">現場と管理者、それぞれに最適な画面</h2>
@@ -341,7 +377,7 @@
     </section>
 
     <!-- Plans -->
-    <section id="plans" class="bg-slate-50 py-20">
+    <section id="plans" class="bg-white py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-16 text-center">
           <h2 class="mb-4 text-3xl font-bold text-dark">紙のQRから始めて、必要な場所だけNFCに</h2>
@@ -381,14 +417,14 @@
     </section>
 
     <!-- Pricing -->
-    <section id="pricing" class="bg-white py-20">
+    <section id="pricing" class="bg-slate-50 py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="mb-12 text-center">
           <h2 class="mb-4 text-3xl font-bold text-dark">ご利用料金</h2>
           <p class="text-gray-600">初期費用0円。お申し込みの月から月額料金が発生します。最低契約期間はなく、いつでも解約できます。</p>
         </div>
         <div class="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
-                    <div class="flex flex-col rounded-3xl border border-gray-200 p-8">
+                    <div class="flex flex-col rounded-3xl border border-gray-200 bg-white p-8">
             <h3 class="text-lg font-bold text-dark">スタンダード</h3>
             <p class="mt-4 text-4xl font-extrabold text-dark">¥9,800<span class="text-base font-medium text-gray-500">/月</span></p>
             <p class="text-sm text-gray-500">税抜・最大5現場</p>
@@ -396,13 +432,14 @@
               <li>タグ50枚・ユーザー10名を含む</li>
               <li>追加 タグ¥50／枚・ユーザー¥300／名（月額）</li>
               <li>巡回・点検・作業手順・生存確認</li>
-              <li>ダッシュボード・月次報告書</li>
+              <li>予定と抜けの通知・是正対応</li>
+              <li>QRで照合できる月次報告書・閲覧専用ページ</li>
               <li>設備カルテ・マニュアルPDF</li>
-              <li>メール・LINE通知</li>
+              <li>スマホ・メール・LINE通知</li>
             </ul>
             <a href="/signup" class="mt-8 rounded-full bg-primary py-3 text-center font-bold text-white hover:bg-blue-700">申し込む</a>
           </div>
-          <div class="relative flex flex-col rounded-3xl border-2 border-primary p-8 shadow-xl">
+          <div class="relative flex flex-col rounded-3xl border-2 border-primary bg-white p-8 shadow-xl">
             <span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">おすすめ</span>
             <h3 class="text-lg font-bold text-dark">プロ</h3>
             <p class="mt-4 text-4xl font-extrabold text-dark">¥29,800<span class="text-base font-medium text-gray-500">/月</span></p>
@@ -411,6 +448,8 @@
               <li>タグ100枚・ユーザー30名を含む</li>
               <li>追加 タグ¥40／枚・ユーザー¥250／名（月額）</li>
               <li>スタンダードの全機能</li>
+              <li>月次報告書を毎月自動でメール送付</li>
+              <li>確認をおすすめする記録の検知</li>
               <li>分析・ヒートマップ・点検所要時間</li>
               <li>暗号タグの鍵を自社で登録</li>
             </ul>
@@ -428,7 +467,7 @@
             <a href="#contact" class="mt-8 rounded-full bg-white py-3 text-center font-bold text-dark hover:bg-gray-100">問い合わせる</a>
           </div>
         </div>
-        <div class="mt-12 overflow-x-auto rounded-2xl border border-gray-200">
+        <div class="mt-12 overflow-x-auto rounded-2xl border border-gray-200 bg-white">
           <table class="w-full min-w-[560px] text-left text-sm">
             <caption class="bg-gray-50 px-6 py-3 text-left font-bold text-dark">タグ・オプション（税抜）</caption>
             <tbody class="divide-y divide-gray-100">
@@ -444,15 +483,15 @@
     </section>
 
     <!-- Flow -->
-    <section class="bg-slate-50 py-20">
+    <section class="bg-white py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 class="mb-12 text-center text-3xl font-bold text-dark">導入の流れ</h2>
         <ol class="grid gap-4 md:grid-cols-5">
-          <li class="rounded-2xl bg-white p-6 shadow-sm"><span class="text-sm font-bold text-secondary">STEP 1</span><h3 class="mt-1 font-bold text-dark">お申し込み</h3><p class="mt-2 text-sm text-gray-600">フォームから申し込むと、すぐに管理画面が開きます。</p></li>
-          <li class="rounded-2xl bg-white p-6 shadow-sm"><span class="text-sm font-bold text-secondary">STEP 2</span><h3 class="mt-1 font-bold text-dark">QRを貼る</h3><p class="mt-2 text-sm text-gray-600">場所の名前を入れてQRラベルを印刷し、現場に貼ります。</p></li>
-          <li class="rounded-2xl bg-white p-6 shadow-sm"><span class="text-sm font-bold text-secondary">STEP 3</span><h3 class="mt-1 font-bold text-dark">現場で使う</h3><p class="mt-2 text-sm text-gray-600">作業員に会社コードとPINを配れば、その日から記録できます。</p></li>
-          <li class="rounded-2xl bg-white p-6 shadow-sm"><span class="text-sm font-bold text-secondary">STEP 4</span><h3 class="mt-1 font-bold text-dark">NFCタグに置き換え</h3><p class="mt-2 text-sm text-gray-600">不正を防ぎたい場所から、市販のNFCタグに切り替えます。</p></li>
-          <li class="rounded-2xl bg-white p-6 shadow-sm"><span class="text-sm font-bold text-secondary">STEP 5</span><h3 class="mt-1 font-bold text-dark">広げる</h3><p class="mt-2 text-sm text-gray-600">点検・手順・報告書と、使う場所や機能を広げます。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><span class="text-sm font-bold text-secondary">STEP 1</span><h3 class="mt-1 font-bold text-dark">お申し込み</h3><p class="mt-2 text-sm text-gray-600">フォームから申し込むと、すぐに管理画面が開きます。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><span class="text-sm font-bold text-secondary">STEP 2</span><h3 class="mt-1 font-bold text-dark">QRを貼る</h3><p class="mt-2 text-sm text-gray-600">近い業種を選ぶと場所・点検項目・ルートがまとめて入ります。QRラベルを印刷し、現場に貼ります。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><span class="text-sm font-bold text-secondary">STEP 3</span><h3 class="mt-1 font-bold text-dark">現場で使う</h3><p class="mt-2 text-sm text-gray-600">作業員に会社コードとPINを配れば、その日から記録できます。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><span class="text-sm font-bold text-secondary">STEP 4</span><h3 class="mt-1 font-bold text-dark">NFCタグに置き換え</h3><p class="mt-2 text-sm text-gray-600">不正を防ぎたい場所から、市販のNFCタグに切り替えます。</p></li>
+          <li class="rounded-2xl bg-slate-50 p-6"><span class="text-sm font-bold text-secondary">STEP 5</span><h3 class="mt-1 font-bold text-dark">広げる</h3><p class="mt-2 text-sm text-gray-600">点検・手順・報告書と、使う場所や機能を広げます。</p></li>
         </ol>
       </div>
     </section>

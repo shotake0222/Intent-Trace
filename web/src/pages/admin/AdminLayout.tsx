@@ -30,8 +30,11 @@ export const useAdmin = () => useOutletContext<AdminCtx>();
 
 const NAV = [
   { to: "/admin", label: "ダッシュボード", end: true },
+  { to: "/admin/schedule", label: "予定・抜けの確認" },
+  { to: "/admin/actions", label: "是正対応" },
+  { to: "/admin/reports", label: "報告書・共有" },
+  { to: "/admin/records", label: "記録の一覧" },
   { to: "/admin/analytics", label: "分析・ヒートマップ" },
-  { to: "/admin/records", label: "記録・レポート" },
   { to: "/admin/equipment", label: "設備カルテ" },
   { to: "/admin/tags", label: "NFCタグ・QR" },
   { to: "/admin/workflows", label: "巡回・作業手順" },

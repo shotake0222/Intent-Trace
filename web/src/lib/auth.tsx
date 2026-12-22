@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Me } from "../../../shared/types";
+import { disablePush } from "./push";
 import { get, post, ApiError, isNetworkError } from "./api";
 
 interface AuthState {
@@ -49,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // 共用端末で、次の人に前の人宛ての通知が出ないようにする
+    await disablePush().catch(() => {});
     await post("/auth/logout").catch(() => {});
     try {
       localStorage.removeItem(CACHE_KEY);

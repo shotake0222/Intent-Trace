@@ -4,6 +4,8 @@ import { removeItem, retryItem, syncQueue } from "../../lib/offline";
 import { webNfcSupported } from "../../lib/nfc";
 import { Alert, Badge, Button, Card } from "../../components/ui";
 import { fmtTime } from "../../lib/format";
+import { Today } from "./Today";
+import { PushCard } from "../../components/PushCard";
 
 interface PatrolCurrent {
   runId: string;
@@ -94,6 +96,8 @@ export default function Home() {
         </Card>
       )}
 
+      <Today />
+
       {proc.data && (
         <Card title={<span>作業手順: {proc.data.procedureName}</span>} action={<Badge tone="amber">{proc.data.nextSeq}/{proc.data.total}</Badge>}>
           <div className="rounded-xl bg-amber-50 p-3">
@@ -133,12 +137,14 @@ export default function Home() {
           <div className="mt-2 font-bold">ヒヤリハット報告</div>
           <div className="text-xs text-slate-500">写真付きで30秒</div>
         </Link>
-        <Link to="/history" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-          <div className="text-2xl">≡</div>
-          <div className="mt-2 font-bold">自分の記録</div>
-          <div className="text-xs text-slate-500">今日のタッチ履歴</div>
+        <Link to="/actions" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <div className="text-2xl">✓</div>
+          <div className="mt-2 font-bold">是正対応</div>
+          <div className="text-xs text-slate-500">直したことを報告</div>
         </Link>
       </div>
+
+      <PushCard compact />
 
       {queue.length > 0 && failed.length === 0 && (
         <Alert tone="amber">

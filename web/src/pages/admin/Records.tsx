@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useAdmin } from "./AdminLayout";
 import { useApi } from "../../lib/hooks";
 import { useAuth } from "../../lib/auth";
-import { Badge, Button, Card, Empty, Input, assuranceTone, resultTone, severityTone, cx } from "../../components/ui";
+import { Badge, Button, Card, Empty, assuranceTone, resultTone, severityTone, cx } from "../../components/ui";
 import { ASSURANCE_LABEL, PURPOSE_LABEL, RESULT_LABEL, SEVERITY_LABEL, fmtDateTime, fmtDuration } from "../../lib/format";
 
 type Tab = "taps" | "inspections" | "incidents" | "audit";
@@ -12,27 +12,13 @@ export default function Records() {
   const { me } = useAuth();
   const [tab, setTab] = useState<Tab>("taps");
   const [days, setDays] = useState(7);
-  const [month, setMonth] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7));
   const from = useMemo(() => Date.now() - days * 86400_000, [days]);
   const path = tab === "audit" ? "/admin/audit" : `/admin/${tab}?siteId=${siteId}&from=${from}`;
   const { data, loading } = useApi<Record<string, unknown>[]>(path, [path]);
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">記録・レポート</h1>
-
-      <Card title="元請け・オーナー向け月次報告書">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm">
-            <span className="mb-1 block font-semibold text-slate-700">対象月</span>
-            <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" />
-          </label>
-          <a href={`/api/reports/monthly?siteId=${siteId}&month=${month}`} target="_blank" rel="noreferrer">
-            <Button>報告書を開く（印刷/PDF）</Button>
-          </a>
-          <span className="text-xs text-slate-500">点検・巡回・ヒヤリハットを証明レベル付きで自動集計します</span>
-        </div>
-      </Card>
+      <h1 className="text-2xl font-bold">記録の一覧</h1>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">

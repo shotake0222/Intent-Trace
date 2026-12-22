@@ -15,7 +15,9 @@ import ops from "./routes/ops";
 import account from "./routes/account";
 import line from "./routes/line";
 import signup from "./routes/signup";
-import { runScheduled } from "./cron";
+import manage from "./routes/manage";
+import publicRoutes from "./routes/public";
+import { runProofLoop, runScheduled } from "./cron";
 import { recordError, runMonitor } from "./lib/monitor";
 
 export { EquipmentLock } from "./do/EquipmentLock";
@@ -46,6 +48,8 @@ app.route("/api/ops", ops);
 app.route("/api/account", account);
 app.route("/api/line", line);
 app.route("/api/signup", signup);
+app.route("/api/manage", manage);
+app.route("/api/public", publicRoutes);
 app.route("/api", field);
 
 // ダッシュボードのリアルタイム購読
@@ -126,6 +130,7 @@ export default {
       runScheduled(env)
         .then((r) => console.log("scheduled", JSON.stringify(r)))
         .catch(fail("cron"))
+        .then(() => runProofLoop(env, (step, e) => fail(`cron.${step}`)(e)))
         .then(() => runMonitor(env))
         .then((r) => console.log("monitor", JSON.stringify(r)))
         .catch(fail("cron.monitor"))

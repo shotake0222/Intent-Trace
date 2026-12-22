@@ -12,6 +12,11 @@ import Deadman from "./pages/field/Deadman";
 import ReportIncident from "./pages/field/ReportIncident";
 import History from "./pages/field/History";
 import Scan from "./pages/field/Scan";
+import FieldActions from "./pages/field/Actions";
+import ScheduleAdmin from "./pages/admin/ScheduleAdmin";
+import ActionsAdmin from "./pages/admin/ActionsAdmin";
+import ReportsAdmin from "./pages/admin/ReportsAdmin";
+import { SharePage, VerifyReport } from "./pages/public/Public";
 import AdminLayout from "./pages/admin/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import Analytics from "./pages/admin/Analytics";
@@ -51,6 +56,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/v/:id" element={<VerifyReport />} />
+      <Route path="/s/:token" element={<SharePage />} />
       <Route
         element={
           <RequireAuth>
@@ -66,6 +73,7 @@ export default function App() {
         <Route path="report" element={<ReportIncident />} />
         <Route path="history" element={<History />} />
         <Route path="scan" element={<Scan />} />
+        <Route path="actions" element={<FieldActions />} />
       </Route>
       <Route
         path="admin"
@@ -77,6 +85,9 @@ export default function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="schedule" element={<ScheduleAdmin />} />
+        <Route path="actions" element={<ActionsAdmin />} />
+        <Route path="reports" element={<ReportsAdmin />} />
         <Route path="equipment" element={<EquipmentAdmin />} />
         <Route path="tags" element={<TagsAdmin />} />
         <Route path="users" element={<UsersAdmin />} />

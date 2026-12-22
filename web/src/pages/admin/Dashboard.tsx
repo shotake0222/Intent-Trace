@@ -5,6 +5,8 @@ import { useAuth } from "../../lib/auth";
 import { useApi, useInterval, useNow } from "../../lib/hooks";
 import { post } from "../../lib/api";
 import { Badge, Button, Card, Empty, Stat, assuranceTone, severityTone, cx } from "../../components/ui";
+import { FlagsCard, TemplatePicker, TodoStrip } from "./ProofCards";
+import { PushCard } from "../../components/PushCard";
 import { DailyBars } from "../../components/charts";
 import { ASSURANCE_LABEL, PURPOSE_LABEL, SEVERITY_LABEL, fmtAgo, fmtDate, fmtTime } from "../../lib/format";
 
@@ -115,9 +117,12 @@ export default function Dashboard() {
         </span>
       </div>
 
-      <OnboardingCard />
+      <OnboardingCard siteId={siteId} />
+      <TodoStrip siteId={siteId} />
+      <PushCard compact />
       <UndeliveredBanner />
       <RejectedCard />
+      <FlagsCard siteId={siteId} />
 
       {dangerAlerts.length > 0 && (
         <div className="space-y-2">
@@ -366,7 +371,7 @@ function RejectedCard() {
 }
 
 /** はじめての設定（全部終わるか、閉じるまで表示） */
-function OnboardingCard() {
+function OnboardingCard({ siteId }: { siteId: string }) {
   const { data } = useApi<{ workers: number; tags: number; taps: number; routes: number; equipment: number; org_code: string }>("/admin/onboarding");
   const welcome = new URLSearchParams(location.search).get("welcome") === "1";
   const [hidden, setHidden] = useState(() => {
@@ -406,6 +411,13 @@ function OnboardingCard() {
       }
     >
       {welcome && <p className="mb-3 text-sm text-slate-600">お申し込みありがとうございます。下の順に進めると、今日から現場で記録を始められます。会社コードは <b className="font-mono">{data.org_code}</b> です。</p>}
+      {data.routes === 0 && (
+        <div className="mb-4 rounded-xl bg-sky-50 p-3">
+          <div className="font-bold text-sky-950">近い業種を選ぶと、まとめて用意できます</div>
+          <p className="mb-3 text-sm text-sky-900">場所・点検項目・巡回ルート・予定・QRラベルまで一度に作ります。名前や項目はあとから直せます。</p>
+          <TemplatePicker siteId={siteId} onDone={() => location.reload()} />
+        </div>
+      )}
       <ol className="space-y-2">
         {steps.map((x, i) => (
           <li key={i} className={cx("flex gap-3 rounded-xl p-3", x.done ? "bg-emerald-50" : "bg-slate-50")}>

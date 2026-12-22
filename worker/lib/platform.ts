@@ -1,7 +1,7 @@
 // プラン・契約状態・利用上限・運営監査
 import { fail, newId, now, parseJson } from "./app";
 
-export type Feature = "reports" | "devices" | "analytics" | "sun";
+export type Feature = "reports" | "devices" | "analytics" | "sun" | "auto_report";
 
 export interface OrgContract {
   orgId: string;

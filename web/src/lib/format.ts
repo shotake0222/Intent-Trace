@@ -42,7 +42,7 @@ export const ITEM_TYPE_LABEL: Record<string, string> = { location_tag: "設置�
 export const INVOICE_STATUS_LABEL: Record<string, string> = { draft: "下書き", issued: "発行済", paid: "入金済", void: "無効" };
 export const TICKET_STATUS_LABEL: Record<string, string> = { open: "未回答", answered: "回答済", closed: "完了" };
 export const TICKET_CATEGORY_LABEL: Record<string, string> = { general: "一般", tags: "タグ・機器", billing: "請求", bug: "不具合", request: "要望" };
-export const FEATURE_LABEL: Record<string, string> = { reports: "レポート出力", devices: "IoTデバイス連携", analytics: "ヒートマップ分析", sun: "暗号タグ鍵の手動登録" };
+export const FEATURE_LABEL: Record<string, string> = { reports: "レポート出力", devices: "IoTデバイス連携", analytics: "ヒートマップ分析", sun: "暗号タグ鍵の手動登録", auto_report: "月次報告書の自動送付" };
 export const tagCode = (id: string) => (id.length === 10 ? `${id.slice(0, 5)}-${id.slice(5)}` : id);
 export function parsePlanFeatures(json: string): string[] {
   try {
@@ -51,3 +51,6 @@ export function parsePlanFeatures(json: string): string[] {
     return [];
   }
 }
+export const monthLabel = (m: string) => `${m.slice(0, 4)}年${Number(m.slice(5))}月`;
+export const shiftMonth = (m: string, n: number) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1 + n, 1)).toISOString().slice(0, 7);
+export const jstMonthNow = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7);
