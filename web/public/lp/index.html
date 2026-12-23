@@ -81,6 +81,7 @@
       <nav class="hidden items-center gap-6 lg:flex" aria-label="ページ内メニュー">
         <a href="#service" class="font-medium text-gray-600 transition hover:text-primary">しくみ</a>
         <a href="#report" class="font-medium text-gray-600 transition hover:text-primary">報告</a>
+        <a href="#voice" class="font-medium text-gray-600 transition hover:text-primary">音声日報</a>
         <a href="#features" class="font-medium text-gray-600 transition hover:text-primary">機能</a>
         <a href="#plans" class="font-medium text-gray-600 transition hover:text-primary">導入プラン</a>
         <a href="#pricing" class="font-medium text-gray-600 transition hover:text-primary">料金</a>
@@ -109,6 +110,7 @@
             <a href="/signup" class="rounded-full bg-white px-8 py-4 text-lg font-bold text-primary shadow-xl transition hover:bg-gray-50">今すぐ申し込む</a>
             <a href="#service" class="rounded-full border border-white px-8 py-4 text-lg font-bold text-white transition hover:bg-white/10">しくみを見る</a>
           </div>
+          <a href="#voice" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-white"><span class="rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">新機能</span><span class="underline">かざして話す、音声日報とつながりました</span></a>
           <ul class="mt-10 grid grid-cols-2 gap-3 text-sm text-white sm:grid-cols-4">
             <li class="rounded-xl bg-white/10 px-3 py-3"><span class="block text-lg font-bold">アプリ不要</span>スマホのブラウザで動作</li>
             <li class="rounded-xl bg-white/10 px-3 py-3"><span class="block text-lg font-bold">QRなら¥0</span>ラベルを印刷して貼るだけ</li>
@@ -287,6 +289,28 @@
       </div>
     </section>
 
+    <!-- Voice report (MindDrop) -->
+    <section id="voice" class="bg-dark py-20 text-white">
+      <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-5 lg:px-8">
+        <div class="lg:col-span-3">
+          <span class="rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">新機能</span>
+          <h2 class="mt-4 text-3xl font-bold leading-tight md:text-5xl">かざして、話す。<br />それだけで日報になる。</h2>
+          <p class="mt-6 max-w-2xl text-lg text-blue-100">音声日報サービス「マインドドロップ」とつながりました。いつ・どこにいたかは Intent-Trace が、何があったかは作業員の声が残します。</p>
+          <ol class="mt-10 grid gap-4 sm:grid-cols-2">
+            <li class="rounded-2xl bg-white/10 p-6"><b class="text-lg">かざした画面から録音</b><p class="mt-2 text-sm text-blue-100">「音声で記録する」を押すと、場所の入った状態で話し始められます。</p></li>
+            <li class="rounded-2xl bg-white/10 p-6"><b class="text-lg">打刻・点検・巡回が日報に入る</b><p class="mt-2 text-sm text-blue-100">その日の記録が日報に並ぶので、同じことを話したり書いたりせずに済みます。</p></li>
+            <li class="rounded-2xl bg-white/10 p-6"><b class="text-lg">話したヒヤリハットが届く</b><p class="mt-2 text-sm text-blue-100">日報で話した危険を、Intent-Trace のヒヤリハットとして自動で登録します。</p></li>
+            <li class="rounded-2xl bg-white/10 p-6"><b class="text-lg">直すところまで追える</b><p class="mt-2 text-sm text-blue-100">届いたヒヤリハットから是正対応が作られ、担当と期限を決めて完了まで確認できます。</p></li>
+          </ol>
+          <div class="mt-8 flex flex-col gap-4 sm:flex-row"><a href="https://minddrop.straid-nfc-companion.workers.dev/#link" class="rounded-full bg-white px-8 py-4 text-center text-lg font-bold text-primary shadow-xl transition hover:bg-gray-50">マインドドロップを見る</a></div>
+          <p class="mt-6 text-sm text-blue-100">連携には、マインドドロップのプロプランのご契約（別料金）が必要です。</p>
+        </div>
+        <div class="mx-auto w-64 lg:col-span-2 lg:w-72">
+          <div class="rounded-[2.5rem] border-8 border-gray-800 bg-dark shadow-2xl"><img src="/lp/img/voice.webp" width="585" height="850" loading="lazy" alt="タグにかざした直後の画面。タッチの記録の下に「音声で記録する（マインドドロップ）」ボタンが表示されている" class="rounded-[2rem]" /></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Core tech -->
     <section class="bg-slate-50 py-20">
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -347,6 +371,7 @@
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">手順インターロック</h3><p class="text-sm text-gray-600">「電源遮断 → 検電 → 作業開始」のように、決められた順番でタグをかざさないと次に進めません。</p></div>
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">単独作業の生存確認</h3><p class="text-sm text-gray-600">一人作業の間、一定間隔でタグにかざして応答。応答がなければ管理者へ自動でアラートを送ります。</p></div>
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">ヒヤリハット報告</h3><p class="text-sm text-gray-600">スマホから内容と写真をその場で報告。重大度に応じてダッシュボードと通知に即反映されます。</p></div>
+          <div class="rounded-2xl border-2 border-primary bg-white p-6"><h3 class="mb-2 font-bold text-dark">音声日報との連携 <span class="rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">新機能</span></h3><p class="text-sm text-gray-600">マインドドロップとつなぐと、記録が日報に入り、話したヒヤリハットがこちらに登録されます。</p></div>
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">リアルタイムダッシュボード</h3><p class="text-sm text-gray-600">現場のタッチ、未対応アラート、単独作業者の残り時間、設備の使用状況をリアルタイムに表示。</p></div>
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">分析・ヒートマップ</h3><p class="text-sm text-gray-600">ゾーン別・曜日×時間帯・作業員別にヒヤリハットと動線を可視化。点検の所要時間も分析します。</p></div>
           <div class="rounded-2xl bg-slate-50 p-6"><h3 class="mb-2 font-bold text-dark">月次報告書・CSV</h3><p class="text-sm text-gray-600">元請け・ビルオーナー向けの月次報告書を自動作成。印刷・PDF保存、記録のCSV出力にも対応。</p></div>
