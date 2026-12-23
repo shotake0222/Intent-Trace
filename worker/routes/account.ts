@@ -4,6 +4,7 @@ import { createRouter, body, fail, newId, now, audit } from "../lib/app";
 import { requireAuth, requireRole } from "../lib/auth";
 import { getContract, usage, computeInvoice, getSettings } from "../lib/platform";
 import { renderInvoice } from "../lib/invoice";
+import { randomToken, sha256Hex } from "../lib/crypto";
 import { TERMS_VERSION } from "../../shared/types";
 import { getOrgPrefs, getNotifyConfig, notify, emailTemplate, type Message } from "../lib/notify";
 
@@ -29,7 +30,38 @@ r.get("/announcements", async (c) => {
   return c.json(results);
 });
 
+// 連携している音声日報アプリの場所（作業員のタグ画面に「音声で記録」を出すため、全ロールに返す）
+r.get("/partner-app", async (c) => {
+  const row = await c.env.DB.prepare("SELECT app_url FROM partner_links WHERE org_id = ? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(c.get("user").orgId).first<{ app_url: string }>();
+  return c.json({ appUrl: row?.app_url ?? null });
+});
+
 r.use("*", requireRole("admin", "manager"));
+
+// ===== 外部連携（マインドドロップ） =====
+r.get("/partner", requireRole("admin"), async (c) => {
+  const row = await c.env.DB.prepare("SELECT id, app_url, created_at, last_used_at FROM partner_links WHERE org_id = ? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(c.get("user").orgId).first();
+  return c.json({ link: row ?? null });
+});
+r.post("/partner", requireRole("admin"), async (c) => {
+  const u = c.get("user");
+  const b = await body(c, z.object({ appUrl: z.string().url().startsWith("https://", "https:// で始まるURLを入力してください") }));
+  const key = `itp_${randomToken(32)}`;
+  const t = now();
+  // 発行し直すと、前のキーはその場で使えなくなる
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE partner_links SET revoked_at = ? WHERE org_id = ? AND revoked_at IS NULL").bind(t, u.orgId),
+    c.env.DB.prepare("INSERT INTO partner_links (id, org_id, app_url, key_hash, created_by, created_at) VALUES (?,?,?,?,?,?)").bind(newId(), u.orgId, new URL(b.appUrl).origin, await sha256Hex(key), u.id, t)
+  ]);
+  await audit(c.env, u.orgId, u.id, "partner.issue", "partner", null, { appUrl: new URL(b.appUrl).origin });
+  return c.json({ key });
+});
+r.delete("/partner", requireRole("admin"), async (c) => {
+  const u = c.get("user");
+  await c.env.DB.prepare("UPDATE partner_links SET revoked_at = ? WHERE org_id = ? AND revoked_at IS NULL").bind(now(), u.orgId).run();
+  await audit(c.env, u.orgId, u.id, "partner.revoke", "partner", null);
+  return c.json({ ok: true });
+});
 
 r.get("/contract", async (c) => {
   const u = c.get("user");

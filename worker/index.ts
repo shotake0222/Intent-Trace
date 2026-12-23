@@ -18,6 +18,7 @@ import signup from "./routes/signup";
 import manage from "./routes/manage";
 import publicRoutes from "./routes/public";
 import { runProofLoop, runScheduled } from "./cron";
+import partner from "./routes/partner";
 import { recordError, runMonitor } from "./lib/monitor";
 
 export { EquipmentLock } from "./do/EquipmentLock";
@@ -28,9 +29,9 @@ const app = new Hono<AppEnv>();
 
 app.use("/api/*", secureHeaders());
 
-// CSRF 対策: 状態変更リクエストは同一オリジンのみ（デバイスAPIは除外）
+// CSRF 対策: 状態変更リクエストは同一オリジンのみ（キーで認証するデバイスAPI・連携APIは除外）
 app.use("/api/*", async (c, next) => {
-  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/device/")) {
+  if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/device/") && !c.req.path.startsWith("/api/partner/")) {
     const origin = c.req.header("origin");
     if (origin && origin !== new URL(c.req.url).origin) fail(403, "不正なオリジンです");
   }
@@ -50,6 +51,7 @@ app.route("/api/line", line);
 app.route("/api/signup", signup);
 app.route("/api/manage", manage);
 app.route("/api/public", publicRoutes);
+app.route("/api/partner", partner);
 app.route("/api", field);
 
 // ダッシュボードのリアルタイム購読
